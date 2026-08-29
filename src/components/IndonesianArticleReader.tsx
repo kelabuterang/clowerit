@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Play, Check, ArrowLeft, ArrowRight, Clock, BookOpen, Award, Sparkles, CheckCircle2, XCircle, RotateCcw, HelpCircle, Eye, Download } from 'lucide-react';
+import { Play, Check, ArrowLeft, ArrowRight, Clock, BookOpen, Award, Sparkles, CheckCircle2, XCircle, RotateCcw, HelpCircle, Eye, Download, Upload, Trash2, FileText } from 'lucide-react';
 import { INDONESIAN_ARTICLES, getDailyIndonesianArticles } from '../data/indonesianArticles';
 import { IndonesianArticle } from '../types';
 import { useHabit } from '../context/HabitContext';
 import { ExportModal } from './ExportModal';
+import { ImportArticleModal } from './ImportArticleModal';
 
 interface Props {
   onBack: () => void;
@@ -12,13 +13,18 @@ interface Props {
 type Step = 'select' | 'reading' | 'quiz' | 'result';
 
 export const IndonesianArticleReader: React.FC<Props> = ({ onBack }) => {
-  const { recordSession, dailyIndonesianProgress, recordArticleStep } = useHabit();
-  const [viewMode, setViewMode] = useState<'daily' | 'all'>('daily');
+  const { recordSession, dailyIndonesianProgress, recordArticleStep, allIndonesianArticles, customIndonesianArticles, deleteCustomArticle } = useHabit();
+  const [viewMode, setViewMode] = useState<'daily' | 'custom' | 'all'>('daily');
   const [isExportOpen, setIsExportOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
 
   const todayStr = new Date().toISOString().split('T')[0];
   const dailyArticles = getDailyIndonesianArticles(todayStr);
-  const activeArticleList = viewMode === 'daily' ? dailyArticles : INDONESIAN_ARTICLES;
+  const activeArticleList = viewMode === 'daily'
+    ? dailyArticles
+    : viewMode === 'custom'
+      ? customIndonesianArticles
+      : allIndonesianArticles;
 
   // Pick first uncompleted daily article by default
   const defaultArticle = dailyArticles.find(a => !dailyIndonesianProgress.completedIds.includes(a.id)) || dailyArticles[0];
@@ -190,65 +196,89 @@ export const IndonesianArticleReader: React.FC<Props> = ({ onBack }) => {
     return (
       <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
         <ExportModal isOpen={isExportOpen} onClose={() => setIsExportOpen(false)} />
+        <ImportArticleModal isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} />
 
+        {/* Back and Action Bar */}
         <div className="flex items-center justify-between flex-wrap gap-3">
           <button
             onClick={onBack}
-            className="flex items-center gap-1.5 text-xs font-black uppercase text-slate-900 bg-white px-4 py-2 rounded-xl border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] hover:bg-slate-50 active:translate-y-0.5 cursor-pointer"
+            className="flex items-center gap-1.5 text-xs font-black uppercase text-[#2D2319] bg-white px-4 py-2 rounded-xl border-2 border-[#2D2319] shadow-[3px_3px_0px_0px_#2D2319] hover:bg-stone-50 active:translate-y-0.5 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4 stroke-[2.5]" /> Kembali ke Habit
           </button>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setIsImportOpen(true)}
+              className="flex items-center gap-1.5 text-xs font-black uppercase bg-[#ECFDF5] hover:bg-emerald-100 text-[#047857] px-3.5 py-2 rounded-xl border-2 border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319] cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" /> Impor PDF / Naskah
+            </button>
+
             <button
               type="button"
               onClick={() => setIsExportOpen(true)}
-              className="flex items-center gap-1.5 text-xs font-black uppercase bg-amber-400 hover:bg-amber-300 text-slate-950 px-3.5 py-2 rounded-xl border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] cursor-pointer"
+              className="flex items-center gap-1.5 text-xs font-black uppercase bg-[#FEF3C7] hover:bg-amber-200 text-[#2D2319] px-3.5 py-2 rounded-xl border-2 border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319] cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" /> Eksport PDF / Link
             </button>
 
-            <span className="text-xs font-black uppercase bg-blue-200 text-blue-950 px-3.5 py-1.5 rounded-xl border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+            <span className="text-xs font-black uppercase bg-emerald-100 text-[#065F46] px-3.5 py-2 rounded-xl border-2 border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319]">
               Progres: {dailyIndonesianProgress.completedCount} / 8 Selesai
             </span>
           </div>
         </div>
 
         {/* Bento header */}
-        <div className="bg-white rounded-2xl p-6 border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-3">
-          <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="bg-white rounded-2xl p-6 border-2 border-[#2D2319] shadow-[4px_4px_0px_0px_#2D2319] space-y-3">
+          <div className="flex items-center justify-between flex-wrap gap-3">
             <div>
-              <div className="text-xs font-black text-amber-600 uppercase tracking-wider flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5" /> Habit Obat Fokus (8 Artikel Berlanjut)
+              <div className="text-xs font-black text-emerald-700 uppercase tracking-wider flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5 fill-emerald-500" /> Habit Getah Sanubari (8 Artikel Berlanjut)
               </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 uppercase tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-black text-[#2D2319] uppercase tracking-tight">
                 Koleksi Artikel Bahasa Indonesia
               </h2>
             </div>
 
             {/* View Mode Tabs */}
-            <div className="flex items-center bg-slate-100 p-1 rounded-xl border-2 border-slate-900">
+            <div className="flex items-center bg-[#FDFBF7] p-1 rounded-xl border-2 border-[#2D2319] gap-1 flex-wrap">
               <button
                 type="button"
                 onClick={() => setViewMode('daily')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase transition-all cursor-pointer ${
                   viewMode === 'daily'
-                    ? 'bg-amber-400 text-slate-950 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#10B981] text-white shadow-xs'
+                    : 'text-[#574332] hover:text-[#2D2319]'
                 }`}
               >
                 Paket Harian (8/8)
               </button>
               <button
                 type="button"
-                onClick={() => setViewMode('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase transition-all ${
-                  viewMode === 'all'
-                    ? 'bg-amber-400 text-slate-950 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                onClick={() => setViewMode('custom')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase transition-all cursor-pointer flex items-center gap-1 ${
+                  viewMode === 'custom'
+                    ? 'bg-[#10B981] text-white shadow-xs'
+                    : 'text-[#574332] hover:text-[#2D2319]'
                 }`}
               >
-                Semua Koleksi ({INDONESIAN_ARTICLES.length})
+                <span>🍀 Impor Saya</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${viewMode === 'custom' ? 'bg-white text-emerald-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                  {customIndonesianArticles.length}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('all')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase transition-all cursor-pointer ${
+                  viewMode === 'all'
+                    ? 'bg-[#10B981] text-white shadow-xs'
+                    : 'text-[#574332] hover:text-[#2D2319]'
+                }`}
+              >
+                Semua ({allIndonesianArticles.length})
               </button>
             </div>
           </div>
@@ -256,80 +286,126 @@ export const IndonesianArticleReader: React.FC<Props> = ({ onBack }) => {
           {/* Progress Bar */}
           <div className="space-y-1.5 pt-2">
             <div className="flex items-center justify-between text-xs font-black">
-              <span className="text-slate-600">Target Harian: 8 Artikel per Hari</span>
-              <span className="text-amber-700">{dailyIndonesianProgress.completedCount} dari 8 Selesai ({Math.min(100, Math.round((dailyIndonesianProgress.completedCount / 8) * 100))}%)</span>
+              <span className="text-[#574332]">Target Harian: 8 Artikel per Hari</span>
+              <span className="text-emerald-700">{dailyIndonesianProgress.completedCount} dari 8 Selesai ({Math.min(100, Math.round((dailyIndonesianProgress.completedCount / 8) * 100))}%)</span>
             </div>
-            <div className="w-full bg-slate-100 h-3 rounded-full border-2 border-slate-900 overflow-hidden">
+            <div className="w-full bg-[#FDFBF7] h-3 rounded-full border-2 border-[#2D2319] overflow-hidden p-0.5">
               <div
-                className="bg-amber-400 h-full transition-all duration-500"
+                className="bg-[#10B981] h-full rounded-full transition-all duration-500"
                 style={{ width: `${Math.min(100, (dailyIndonesianProgress.completedCount / 8) * 100)}%` }}
               />
             </div>
           </div>
         </div>
 
-        {/* 8 Articles Grid in Bento Style */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {activeArticleList.map((art, idx) => {
-            const isCompleted = dailyIndonesianProgress.completedIds.includes(art.id);
+        {/* Empty State for Custom Articles */}
+        {viewMode === 'custom' && customIndonesianArticles.length === 0 ? (
+          <div className="bg-white rounded-2xl p-10 border-2 border-[#2D2319] shadow-[4px_4px_0px_0px_#2D2319] text-center space-y-4 max-w-lg mx-auto">
+            <div className="w-16 h-16 bg-[#ECFDF5] border-2 border-[#2D2319] rounded-2xl flex items-center justify-center mx-auto shadow-[3px_3px_0px_0px_#2D2319] text-2xl">
+              📂
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="text-lg font-black text-[#2D2319]">Belum Ada Artikel Impor Bahasa Indonesia</h3>
+              <p className="text-xs text-[#574332] font-semibold">
+                Kamu dapat mengunggah file PDF modul, menempelkan link artikel web, atau menyalin naskah teks. AI Cloverait akan mengekstrak materi & membuatkan 10 kuis otomatis!
+              </p>
+            </div>
+            <button
+              onClick={() => setIsImportOpen(true)}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white font-black text-xs uppercase tracking-wider border-2 border-[#2D2319] shadow-[3px_3px_0px_0px_#2D2319] cursor-pointer active:translate-y-0.5 transition-all"
+            >
+              <Upload className="w-4 h-4" />
+              Impor PDF / Naskah Sekarang
+            </button>
+          </div>
+        ) : (
+          /* 8 Articles Grid in Bento Style */
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {activeArticleList.map((art, idx) => {
+              const isCompleted = dailyIndonesianProgress.completedIds.includes(art.id);
+              const isCustom = art.id.startsWith('custom-');
 
-            return (
-              <div
-                key={art.id}
-                onClick={() => {
-                  setSelectedArticle(art);
-                  setStep('reading');
-                  setHasStartedReading(false);
-                  setReadingSeconds(0);
-                  setFillInAnswers({});
-                  setTrueFalseAnswers({});
-                  setSubmittedQuiz(false);
-                }}
-                className={`bg-white rounded-2xl p-6 border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between group space-y-4 ${
-                  isCompleted ? 'ring-2 ring-emerald-500 bg-emerald-50/40' : ''
-                }`}
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-black bg-slate-900 text-white w-6 h-6 rounded-md flex items-center justify-center">
-                        #{idx + 1}
-                      </span>
-                      <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md bg-blue-100 text-blue-900 border border-slate-900">
-                        {art.category}
-                      </span>
+              return (
+                <div
+                  key={art.id}
+                  onClick={() => {
+                    setSelectedArticle(art);
+                    setStep('reading');
+                    setHasStartedReading(false);
+                    setReadingSeconds(0);
+                    setFillInAnswers({});
+                    setTrueFalseAnswers({});
+                    setSubmittedQuiz(false);
+                  }}
+                  className={`bg-white rounded-2xl p-6 border-2 border-[#2D2319] shadow-[4px_4px_0px_0px_#2D2319] hover:shadow-[6px_6px_0px_0px_#2D2319] hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between group space-y-4 ${
+                    isCompleted ? 'ring-2 ring-emerald-500 bg-emerald-50/40' : ''
+                  }`}
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-black bg-[#2D2319] text-white w-6 h-6 rounded-md flex items-center justify-center">
+                          #{idx + 1}
+                        </span>
+                        <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-900 border border-[#2D2319]">
+                          {art.category}
+                        </span>
+                        {isCustom && (
+                          <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-[#2D2319] flex items-center gap-1">
+                            🍀 Impor Saya
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        {isCompleted ? (
+                          <span className="text-xs font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md border border-emerald-600 flex items-center gap-1">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Selesai Hari Ini
+                          </span>
+                        ) : (
+                          <span className="text-xs font-black uppercase text-slate-500 flex items-center gap-1">
+                            <Clock className="w-3.5 h-3.5 stroke-[2.5]" /> ~{art.estimatedMinutes} Menit
+                          </span>
+                        )}
+
+                        {isCustom && (
+                          <button
+                            type="button"
+                            title="Hapus artikel impor ini"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (window.confirm(`Hapus artikel "${art.title}" dari daftar habit?`)) {
+                                deleteCustomArticle('getah-sanubari', art.id);
+                              }
+                            }}
+                            className="p-1 rounded-md text-red-500 hover:text-red-700 hover:bg-red-50 border border-transparent hover:border-red-300 transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
 
-                    {isCompleted ? (
-                      <span className="text-xs font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md border border-emerald-600 flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Selesai Hari Ini
-                      </span>
-                    ) : (
-                      <span className="text-xs font-black uppercase text-slate-500 flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 stroke-[2.5]" /> ~{art.estimatedMinutes} Menit
-                      </span>
-                    )}
+                    <h3 className="text-lg font-black text-[#2D2319] group-hover:text-emerald-700 transition-colors leading-snug">
+                      {art.title}
+                    </h3>
+
+                    <p className="text-xs font-medium text-[#574332] line-clamp-2 leading-relaxed">
+                      {art.content[0]}
+                    </p>
                   </div>
 
-                  <h3 className="text-lg font-black text-slate-900 group-hover:text-blue-600 transition-colors leading-snug">
-                    {art.title}
-                  </h3>
-
-                  <p className="text-xs font-medium text-slate-600 line-clamp-2 leading-relaxed">
-                    {art.content[0]}
-                  </p>
+                  <div className="flex items-center justify-between pt-3 border-t-2 border-slate-100 text-xs font-black">
+                    <span className="text-slate-500 uppercase">{art.wordCount} Kata • 10 Soal</span>
+                    <span className="text-[#2D2319] bg-[#FEF3C7] px-3 py-1 rounded-lg border border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319] inline-flex items-center gap-1 group-hover:bg-[#FDE68A]">
+                      {isCompleted ? 'Baca Ulang' : 'Mulai Baca'} <ArrowRight className="w-3.5 h-3.5 stroke-[3]" />
+                    </span>
+                  </div>
                 </div>
-
-                <div className="flex items-center justify-between pt-3 border-t-2 border-slate-100 text-xs font-black">
-                  <span className="text-slate-500 uppercase">{art.wordCount} Kata • 10 Soal</span>
-                  <span className="text-slate-900 bg-amber-300 px-3 py-1 rounded-lg border border-slate-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] inline-flex items-center gap-1 group-hover:bg-amber-400">
-                    {isCompleted ? 'Baca Ulang' : 'Mulai Baca'} <ArrowRight className="w-3.5 h-3.5 stroke-[3]" />
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     );
   }

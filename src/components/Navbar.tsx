@@ -1,5 +1,5 @@
-import React from 'react';
-import { Flame, Sparkles, BookOpen, Gamepad2, Brain, CheckSquare, SpellCheck, PenTool, Search } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Flame, Sparkles, BookOpen, Gamepad2, Brain, CheckSquare, SpellCheck, PenTool, Search, Download } from 'lucide-react';
 import { useHabit } from '../context/HabitContext';
 import { CloverMascot } from './CloverMascot';
 
@@ -12,6 +12,43 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
   const { progress } = useHabit();
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [isInstalled, setIsInstalled] = useState(false);
+
+  useEffect(() => {
+    // Check if running in standalone mode (already installed)
+    if (window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone) {
+      setIsInstalled(true);
+    }
+
+    const handleBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', () => {
+      setIsInstalled(true);
+      setDeferredPrompt(null);
+    });
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) {
+      // Guide user on iOS or unsupported browser
+      alert('Untuk memasang Cloverait di HP:\n• Android Chrome: Klik menu titik 3 → "Tambahkan ke Layar Utama" / "Install App".\n• iPhone Safari: Klik tombol Share (ikon kotak panah ke atas) → "Add to Home Screen".');
+      return;
+    }
+    deferredPrompt.prompt();
+    const choiceResult = await deferredPrompt.userChoice;
+    if (choiceResult.outcome === 'accepted') {
+      setDeferredPrompt(null);
+    }
+  };
 
   return (
     <header className="bg-white border-b-2 border-[#2D2319] sticky top-0 z-40">
@@ -106,12 +143,24 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
             </nav>
           </div>
 
-          {/* Right Indicators: Streak & Clover Avatar */}
+          {/* Right Indicators: Streak & Install Button & Clover Avatar */}
           <div className="flex items-center gap-2 sm:gap-3">
+            {/* Install PWA Button (Icon Only) */}
+            {!isInstalled && (
+              <button
+                onClick={handleInstallClick}
+                title="Pasang Cloverait di Layar Utama HP / Desktop"
+                aria-label="Pasang Aplikasi Cloverait"
+                className="bg-[#ECFDF5] hover:bg-[#D1FAE5] text-[#065F46] border-2 border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319] w-9 h-9 rounded-full sm:rounded-xl flex items-center justify-center cursor-pointer active:translate-y-[1px] transition-all"
+              >
+                <Download className="w-4 h-4 text-[#047857]" />
+              </button>
+            )}
+
             {/* Streak Badge */}
             <div className="bg-[#FEF3C7] px-3 py-1.5 border-2 border-[#2D2319] rounded-full shadow-[2px_2px_0px_0px_#2D2319] flex items-center gap-1.5 text-xs font-black text-[#2D2319]">
               <span className="text-orange-500">🔥</span>
-              <span>{progress.streak} Hari Streak</span>
+              <span>{progress.streak} Hari</span>
             </div>
 
             {/* Clover Mascot Avatar */}

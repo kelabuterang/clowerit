@@ -141,6 +141,7 @@ export interface SentenceDrillItem {
   level: 'Beginner' | 'Intermediate' | 'Advanced';
   grammarTopic: string;
   grammarExplanation: string;
+  sourceArticleTitle?: string;
   vocabHints: {
     indonesian: string;
     english: string;

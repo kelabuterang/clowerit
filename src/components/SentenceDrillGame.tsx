@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Sparkles, CheckCircle2, XCircle, ArrowRight, BookOpen, Lightbulb, RotateCcw, Award, Check, Eye, HelpCircle, FileText } from 'lucide-react';
+import { Sparkles, CheckCircle2, XCircle, ArrowRight, BookOpen, Lightbulb, RotateCcw, Award, Check, Shuffle, HelpCircle, FileText, Bookmark } from 'lucide-react';
 import { SENTENCE_DRILL_LIST } from '../data/sentenceDrillData';
 import { CloverMascot } from './CloverMascot';
 import { SentenceDrillItem } from '../types';
@@ -14,10 +14,11 @@ export const SentenceDrillGame: React.FC = () => {
   const [selectedLevel, setSelectedLevel] = useState<'All' | 'Beginner' | 'Intermediate' | 'Advanced'>('All');
   const [score, setScore] = useState(0);
   const [totalAnswered, setTotalAnswered] = useState(0);
+  const [isShuffleActive, setIsShuffleActive] = useState(false);
 
   const filteredList = useMemo(() => {
-    if (selectedLevel === 'All') return SENTENCE_DRILL_LIST;
-    return SENTENCE_DRILL_LIST.filter(item => item.level === selectedLevel);
+    let list = selectedLevel === 'All' ? SENTENCE_DRILL_LIST : SENTENCE_DRILL_LIST.filter(item => item.level === selectedLevel);
+    return list;
   }, [selectedLevel]);
 
   const currentItem = filteredList[currentIndex % (filteredList.length || 1)] || SENTENCE_DRILL_LIST[0];
@@ -94,7 +95,15 @@ export const SentenceDrillGame: React.FC = () => {
     setUserInput('');
     setIsSubmitted(false);
     setShowVocabHints(false);
-    setCurrentIndex(prev => prev + 1);
+    if (isShuffleActive && filteredList.length > 1) {
+      let nextIdx = Math.floor(Math.random() * filteredList.length);
+      if (nextIdx === (currentIndex % filteredList.length)) {
+        nextIdx = (nextIdx + 1) % filteredList.length;
+      }
+      setCurrentIndex(nextIdx);
+    } else {
+      setCurrentIndex(prev => prev + 1);
+    }
   };
 
   const handleReset = () => {
@@ -119,7 +128,7 @@ export const SentenceDrillGame: React.FC = () => {
             Latihan Buat Kalimat Bahasa Inggris
           </h1>
           <p className="text-xs sm:text-sm text-[#574332] font-semibold max-w-xl">
-            Ketik terjemahan kalimat bahasa Indonesia ke bahasa Inggris. Dilengkapi kamus petunjuk kosakata dan koreksi grammar sesuai standar modul bahasa Inggris SMA.
+            Ketik terjemahan kalimat bahasa Indonesia ke bahasa Inggris. Kalimat dikutip langsung dari tema artikel ilmiah & wacana habit, dilengkapi bank kosakata, koreksi instan, dan modul grammar SMA.
           </p>
 
           {/* Level Filter & Stats */}
@@ -144,6 +153,16 @@ export const SentenceDrillGame: React.FC = () => {
                 </button>
               ))}
             </div>
+
+            <button
+              onClick={() => setIsShuffleActive(!isShuffleActive)}
+              className={`px-3 py-1.5 rounded-xl border-2 border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319] text-xs font-black cursor-pointer flex items-center gap-1.5 transition-all ${
+                isShuffleActive ? 'bg-[#10B981] text-white' : 'bg-white text-[#2D2319] hover:bg-stone-50'
+              }`}
+            >
+              <Shuffle className="w-3.5 h-3.5" />
+              <span>{isShuffleActive ? 'Mode Acak: ON' : 'Mode Acak: OFF'}</span>
+            </button>
 
             <div className="bg-white px-3 py-1.5 border-2 border-[#2D2319] rounded-xl shadow-[2px_2px_0px_0px_#2D2319] flex items-center gap-1.5 text-xs font-black text-[#2D2319]">
               <Award className="w-4 h-4 text-amber-600" />
@@ -170,23 +189,33 @@ export const SentenceDrillGame: React.FC = () => {
       <div className="bg-white border-2 border-[#2D2319] rounded-2xl p-6 sm:p-8 shadow-[4px_4px_0px_0px_#2D2319] space-y-6">
         {/* Top Info Bar */}
         <div className="flex items-center justify-between border-b-2 border-slate-100 pb-3 flex-wrap gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-black uppercase text-[#047857] bg-[#ECFDF5] px-2.5 py-1 rounded-lg border border-[#10B981]/40">
-              Kalimat #{currentIndex + 1} • {currentItem.level}
+              Kalimat #{((currentIndex % filteredList.length) || 0) + 1} dari {filteredList.length} • {currentItem.level}
             </span>
-            <span className="text-xs font-bold text-slate-500">
-              Grammar Focus: {currentItem.grammarTopic}
+            <span className="text-xs font-bold text-slate-600">
+              Focus: {currentItem.grammarTopic}
             </span>
           </div>
 
-          <button
-            onClick={() => setShowVocabHints(!showVocabHints)}
-            className="flex items-center gap-1.5 px-3 py-1 bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#78350F] text-xs font-black rounded-lg border border-[#B45309]/30 transition-all cursor-pointer"
-          >
-            <Lightbulb className="w-3.5 h-3.5 text-amber-600" />
-            {showVocabHints ? 'Sembunyikan Bantuan Vocab' : 'Buka Bantuan Vocab'}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowVocabHints(!showVocabHints)}
+              className="flex items-center gap-1.5 px-3 py-1 bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#78350F] text-xs font-black rounded-lg border border-[#B45309]/30 transition-all cursor-pointer"
+            >
+              <Lightbulb className="w-3.5 h-3.5 text-amber-600" />
+              {showVocabHints ? 'Sembunyikan Vocab' : 'Bantuan Vocab'}
+            </button>
+          </div>
         </div>
+
+        {/* Source Citation Badge */}
+        {currentItem.sourceArticleTitle && (
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#047857] bg-emerald-50/70 border border-emerald-200 px-3 py-1.5 rounded-xl">
+            <Bookmark className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Dikutip dari Artikel: <strong>{currentItem.sourceArticleTitle}</strong></span>
+          </div>
+        )}
 
         {/* Indonesian Prompt Sentence */}
         <div className="bg-[#FAF6EE] p-5 rounded-2xl border-2 border-[#2D2319] shadow-[3px_3px_0px_0px_#2D2319] space-y-1">
@@ -314,7 +343,15 @@ export const SentenceDrillGame: React.FC = () => {
             </div>
 
             {/* Next Button */}
-            <div className="flex justify-end pt-2">
+            <div className="flex justify-between items-center pt-2 flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleReset}
+                className="py-2.5 px-4 bg-white hover:bg-stone-50 text-[#574332] font-black uppercase text-xs rounded-xl border-2 border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319] cursor-pointer flex items-center gap-1.5"
+              >
+                <RotateCcw className="w-3.5 h-3.5" /> Ulangi dari Awal
+              </button>
+
               <button
                 onClick={handleNext}
                 className="py-3 px-7 bg-[#F59E0B] hover:bg-[#D97706] text-[#2D2319] font-black uppercase text-sm rounded-xl border-2 border-[#2D2319] shadow-[3px_3px_0px_0px_#2D2319] active:translate-y-0.5 active:shadow-none flex items-center gap-2 cursor-pointer transition-all"
@@ -348,34 +385,32 @@ export const SentenceDrillGame: React.FC = () => {
                 <h4 className="font-black text-[#047857]">1. Tenses Dasar (Present, Past, Perfect)</h4>
                 <p className="font-medium text-slate-700">
                   • <strong>Simple Present:</strong> S + V1/V-s (untuk fakta umum, temuan riset, kebiasaan).<br />
-                  • <strong>Simple Past:</strong> S + V2 (untuk peristiwa lampau spesifik).<br />
-                  • <strong>Present Perfect:</strong> S + have/has + V3 (kejadian di masa lampau yang efeknya masih berlangsung).
+                  • <strong>Present Perfect:</strong> S + have/has + V3 (kejadian masa lalu yang hasilnya masih relevan: "Scientists have discovered...").
                 </p>
               </div>
 
               <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#2D2319]/20 space-y-1">
-                <h4 className="font-black text-[#047857]">2. Passive Voice (Kalimat Pasif)</h4>
+                <h4 className="font-black text-[#047857]">2. Conditional Sentences (Pengandaian)</h4>
                 <p className="font-medium text-slate-700">
-                  • Rumus umum: <strong>Subjek + be (is/are/was/were/been) + V3 (Past Participle)</strong>.<br />
-                  • Contoh: <em>"The sponge was made from squid bones."</em>
+                  • <strong>Type 1:</strong> If + S + V1, S + will + V1 (kemungkinan nyata di masa depan: "If temperatures rise, heatwaves will become...").<br />
+                  • <strong>Type 2:</strong> If + S + V2, S + would + V1 (pengandaian tidak nyata di masa sekarang).
                 </p>
               </div>
 
               <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#2D2319]/20 space-y-1">
-                <h4 className="font-black text-[#047857]">3. Conditional Sentences (Kalimat Pengandaian)</h4>
+                <h4 className="font-black text-[#047857]">3. Passive Voice & Gerunds</h4>
                 <p className="font-medium text-slate-700">
-                  • <strong>Type 1 (Real):</strong> If + Simple Present, S + will + V1.<br />
-                  • <strong>Type 2 (Unreal Present):</strong> If + Simple Past, S + would + V1.<br />
-                  • <strong>Type 3 (Unreal Past):</strong> If + Past Perfect, S + would have + V3.
+                  • <strong>Passive:</strong> S + be (is/are/was/were) + V3 (fokus pada objek/korban/hasil buatan: "The sponge was made from...").<br />
+                  • <strong>Gerund Subject:</strong> V-ing sebagai subjek tunggal ("Breathing through the nose lowers blood pressure").
                 </p>
               </div>
 
               <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#2D2319]/20 space-y-1">
-                <h4 className="font-black text-[#047857]">4. Relative Clauses (Klausa Penjelas)</h4>
+                <h4 className="font-black text-[#047857]">4. Relative Clauses & Conjunctions</h4>
                 <p className="font-medium text-slate-700">
-                  • <strong>Who:</strong> merujuk pada subjek orang (<em>"Teens who limit social media..."</em>).<br />
-                  • <strong>Which / That:</strong> merujuk pada benda/konsep.<br />
-                  • <strong>Whose:</strong> menyatakan kepemilikan.
+                  • <strong>Who / Which / That:</strong> Klausa penjelas subjek ("Teens who limit social media...").<br />
+                  • <strong>Although / Even though:</strong> Menyatakan kontras ("Although plastics decompose slowly...").<br />
+                  • <strong>So that / In order that:</strong> Menyatakan tujuan ("...so that the brain can clear toxins").
                 </p>
               </div>
             </div>
@@ -391,7 +426,7 @@ export const SentenceDrillGame: React.FC = () => {
               </a>
               <button
                 onClick={() => setShowGrammarModal(false)}
-                className="py-2 px-5 bg-[#2D2319] text-white font-black uppercase text-xs rounded-xl cursor-pointer"
+                className="py-2.5 px-6 bg-[#10B981] hover:bg-[#059669] text-white font-black uppercase text-xs rounded-xl border-2 border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319] cursor-pointer"
               >
                 Tutup Panduan
               </button>

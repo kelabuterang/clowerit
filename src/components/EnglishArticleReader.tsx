@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Play, Check, ArrowLeft, ArrowRight, Clock, BookOpen, Sparkles, CheckCircle2, XCircle, Volume2, Globe, Download } from 'lucide-react';
+import { Play, Check, ArrowLeft, ArrowRight, Clock, BookOpen, Sparkles, CheckCircle2, XCircle, Volume2, Globe, Download, Upload, Trash2 } from 'lucide-react';
 import { ENGLISH_ARTICLES, getDailyEnglishArticles } from '../data/englishArticles';
 import { EnglishArticle } from '../types';
 import { useHabit } from '../context/HabitContext';
 import { ExportModal } from './ExportModal';
+import { ImportArticleModal } from './ImportArticleModal';
 
 interface Props {
   onBack: () => void;
@@ -12,13 +13,18 @@ interface Props {
 type Step = 'select' | 'vocab-preview' | 'reading' | 'quiz' | 'result';
 
 export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
-  const { recordSession, dailyEnglishProgress, recordArticleStep } = useHabit();
-  const [viewMode, setViewMode] = useState<'daily' | 'all'>('daily');
+  const { recordSession, dailyEnglishProgress, recordArticleStep, allEnglishArticles, customEnglishArticles, deleteCustomArticle } = useHabit();
+  const [viewMode, setViewMode] = useState<'daily' | 'custom' | 'all'>('daily');
   const [isExportOpen, setIsExportOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
 
   const todayStr = new Date().toISOString().split('T')[0];
   const dailyArticles = getDailyEnglishArticles(todayStr);
-  const activeArticleList = viewMode === 'daily' ? dailyArticles : ENGLISH_ARTICLES;
+  const activeArticleList = viewMode === 'daily'
+    ? dailyArticles
+    : viewMode === 'custom'
+      ? customEnglishArticles
+      : allEnglishArticles;
 
   // Default to first uncompleted daily article
   const defaultArticle = dailyArticles.find(a => !dailyEnglishProgress.completedIds.includes(a.id)) || dailyArticles[0];
@@ -168,65 +174,89 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
     return (
       <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
         <ExportModal isOpen={isExportOpen} onClose={() => setIsExportOpen(false)} />
+        <ImportArticleModal isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} />
 
+        {/* Back and Action Bar */}
         <div className="flex items-center justify-between flex-wrap gap-3">
           <button
             onClick={onBack}
-            className="flex items-center gap-1.5 text-xs font-black uppercase text-slate-900 bg-white px-4 py-2 rounded-xl border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] hover:bg-slate-50 active:translate-y-0.5 cursor-pointer"
+            className="flex items-center gap-1.5 text-xs font-black uppercase text-[#2D2319] bg-white px-4 py-2 rounded-xl border-2 border-[#2D2319] shadow-[3px_3px_0px_0px_#2D2319] hover:bg-stone-50 active:translate-y-0.5 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4 stroke-[2.5]" /> Kembali ke Habit
           </button>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setIsImportOpen(true)}
+              className="flex items-center gap-1.5 text-xs font-black uppercase bg-[#ECFDF5] hover:bg-emerald-100 text-[#047857] px-3.5 py-2 rounded-xl border-2 border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319] cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" /> Impor PDF / Naskah
+            </button>
+
             <button
               type="button"
               onClick={() => setIsExportOpen(true)}
-              className="flex items-center gap-1.5 text-xs font-black uppercase bg-blue-300 hover:bg-blue-200 text-slate-950 px-3.5 py-2 rounded-xl border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] cursor-pointer"
+              className="flex items-center gap-1.5 text-xs font-black uppercase bg-[#FEF3C7] hover:bg-amber-200 text-[#2D2319] px-3.5 py-2 rounded-xl border-2 border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319] cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" /> Eksport PDF / Link
             </button>
 
-            <span className="text-xs font-black uppercase bg-rose-200 text-rose-950 px-3.5 py-1.5 rounded-xl border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+            <span className="text-xs font-black uppercase bg-rose-100 text-rose-900 px-3.5 py-2 rounded-xl border-2 border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319]">
               Progres: {dailyEnglishProgress.completedCount} / 5 Selesai
             </span>
           </div>
         </div>
 
         {/* Bento Header */}
-        <div className="bg-white rounded-2xl p-6 border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-3">
-          <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="bg-white rounded-2xl p-6 border-2 border-[#2D2319] shadow-[4px_4px_0px_0px_#2D2319] space-y-3">
+          <div className="flex items-center justify-between flex-wrap gap-3">
             <div>
               <div className="text-xs font-black text-rose-600 uppercase tracking-wider flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5" /> Habit Balon Helium (5 English Articles Berlanjut)
+                <Sparkles className="w-3.5 h-3.5 fill-rose-400" /> Habit Ranting Kata (5 English Articles Berlanjut)
               </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 uppercase tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-black text-[#2D2319] uppercase tracking-tight">
                 English Reading & Vocabulary Booster
               </h2>
             </div>
 
             {/* View Mode Tabs */}
-            <div className="flex items-center bg-slate-100 p-1 rounded-xl border-2 border-slate-900">
+            <div className="flex items-center bg-[#FDFBF7] p-1 rounded-xl border-2 border-[#2D2319] gap-1 flex-wrap">
               <button
                 type="button"
                 onClick={() => setViewMode('daily')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase transition-all cursor-pointer ${
                   viewMode === 'daily'
-                    ? 'bg-rose-400 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-rose-500 text-white shadow-xs'
+                    : 'text-[#574332] hover:text-[#2D2319]'
                 }`}
               >
                 Daily 5-Pack (5/5)
               </button>
               <button
                 type="button"
-                onClick={() => setViewMode('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase transition-all ${
-                  viewMode === 'all'
-                    ? 'bg-rose-400 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                onClick={() => setViewMode('custom')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase transition-all cursor-pointer flex items-center gap-1 ${
+                  viewMode === 'custom'
+                    ? 'bg-rose-500 text-white shadow-xs'
+                    : 'text-[#574332] hover:text-[#2D2319]'
                 }`}
               >
-                All Collection ({ENGLISH_ARTICLES.length})
+                <span>🍀 My Imports</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${viewMode === 'custom' ? 'bg-white text-rose-800' : 'bg-rose-100 text-rose-800'}`}>
+                  {customEnglishArticles.length}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('all')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase transition-all cursor-pointer ${
+                  viewMode === 'all'
+                    ? 'bg-rose-500 text-white shadow-xs'
+                    : 'text-[#574332] hover:text-[#2D2319]'
+                }`}
+              >
+                All ({allEnglishArticles.length})
               </button>
             </div>
           </div>
@@ -234,10 +264,10 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
           {/* Progress Bar */}
           <div className="space-y-1.5 pt-2">
             <div className="flex items-center justify-between text-xs font-black">
-              <span className="text-slate-600">Daily Target: 5 English Articles per Day</span>
+              <span className="text-[#574332]">Daily Target: 5 English Articles per Day</span>
               <span className="text-rose-700">{dailyEnglishProgress.completedCount} of 5 Completed ({Math.min(100, Math.round((dailyEnglishProgress.completedCount / 5) * 100))}%)</span>
             </div>
-            <div className="w-full bg-slate-100 h-3 rounded-full border-2 border-slate-900 overflow-hidden">
+            <div className="w-full bg-[#FDFBF7] h-3 rounded-full border-2 border-[#2D2319] overflow-hidden p-0.5">
               <div
                 className="bg-rose-500 h-full transition-all duration-500"
                 style={{ width: `${Math.min(100, (dailyEnglishProgress.completedCount / 5) * 100)}%` }}
@@ -246,67 +276,113 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {activeArticleList.map((art, idx) => {
-            const isCompleted = dailyEnglishProgress.completedIds.includes(art.id);
+        {/* Empty State for Custom Articles */}
+        {viewMode === 'custom' && customEnglishArticles.length === 0 ? (
+          <div className="bg-white rounded-2xl p-10 border-2 border-[#2D2319] shadow-[4px_4px_0px_0px_#2D2319] text-center space-y-4 max-w-lg mx-auto">
+            <div className="w-16 h-16 bg-rose-50 border-2 border-[#2D2319] rounded-2xl flex items-center justify-center mx-auto shadow-[3px_3px_0px_0px_#2D2319] text-2xl">
+              📖
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="text-lg font-black text-[#2D2319]">No English Imported Articles Yet</h3>
+              <p className="text-xs text-[#574332] font-semibold">
+                Upload English PDF passages, paste article URLs, or drop raw text. Cloverait will auto-generate vocabulary banks, synonyms, and 15 reading comprehension questions!
+              </p>
+            </div>
+            <button
+              onClick={() => setIsImportOpen(true)}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black text-xs uppercase tracking-wider border-2 border-[#2D2319] shadow-[3px_3px_0px_0px_#2D2319] cursor-pointer active:translate-y-0.5 transition-all"
+            >
+              <Upload className="w-4 h-4" />
+              Import English Articles Now
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {activeArticleList.map((art, idx) => {
+              const isCompleted = dailyEnglishProgress.completedIds.includes(art.id);
+              const isCustom = art.id.startsWith('custom-');
 
-            return (
-              <div
-                key={art.id}
-                onClick={() => {
-                  setSelectedArticle(art);
-                  setStep('vocab-preview');
-                  setHasStartedReading(false);
-                  setReadingSeconds(0);
-                  setVocabAnswers({});
-                  setComprehensionAnswers({});
-                  setSubmittedQuiz(false);
-                }}
-                className={`bg-white rounded-2xl p-6 border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between group space-y-4 ${
-                  isCompleted ? 'ring-2 ring-emerald-500 bg-emerald-50/40' : ''
-                }`}
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-black bg-slate-900 text-white w-6 h-6 rounded-md flex items-center justify-center">
-                        #{idx + 1}
-                      </span>
-                      <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md bg-rose-100 text-rose-900 border border-slate-900">
-                        {art.category}
-                      </span>
+              return (
+                <div
+                  key={art.id}
+                  onClick={() => {
+                    setSelectedArticle(art);
+                    setStep('vocab-preview');
+                    setHasStartedReading(false);
+                    setReadingSeconds(0);
+                    setVocabAnswers({});
+                    setComprehensionAnswers({});
+                    setSubmittedQuiz(false);
+                  }}
+                  className={`bg-white rounded-2xl p-6 border-2 border-[#2D2319] shadow-[4px_4px_0px_0px_#2D2319] hover:shadow-[6px_6px_0px_0px_#2D2319] hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between group space-y-4 ${
+                    isCompleted ? 'ring-2 ring-emerald-500 bg-emerald-50/40' : ''
+                  }`}
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-black bg-[#2D2319] text-white w-6 h-6 rounded-md flex items-center justify-center">
+                          #{idx + 1}
+                        </span>
+                        <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md bg-rose-100 text-rose-900 border border-[#2D2319]">
+                          {art.category}
+                        </span>
+                        {isCustom && (
+                          <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-[#2D2319] flex items-center gap-1">
+                            🍀 My Import
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        {isCompleted ? (
+                          <span className="text-xs font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md border border-emerald-600 flex items-center gap-1">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Completed Today
+                          </span>
+                        ) : (
+                          <span className="text-xs font-black uppercase text-slate-500 flex items-center gap-1">
+                            <Globe className="w-3.5 h-3.5 stroke-[2.5]" /> English • ~{art.estimatedMinutes} Mins
+                          </span>
+                        )}
+
+                        {isCustom && (
+                          <button
+                            type="button"
+                            title="Delete this custom article"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (window.confirm(`Delete article "${art.title}" from custom list?`)) {
+                                deleteCustomArticle('ranting-kata', art.id);
+                              }
+                            }}
+                            className="p-1 rounded-md text-red-500 hover:text-red-700 hover:bg-red-50 border border-transparent hover:border-red-300 transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
 
-                    {isCompleted ? (
-                      <span className="text-xs font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md border border-emerald-600 flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Completed Today
-                      </span>
-                    ) : (
-                      <span className="text-xs font-black uppercase text-slate-500 flex items-center gap-1">
-                        <Globe className="w-3.5 h-3.5 stroke-[2.5]" /> English • ~{art.estimatedMinutes} Mins
-                      </span>
-                    )}
+                    <h3 className="text-lg font-black text-[#2D2319] group-hover:text-rose-600 transition-colors leading-snug">
+                      {art.title}
+                    </h3>
+
+                    <p className="text-xs font-medium text-[#574332] line-clamp-2 leading-relaxed">
+                      {art.content[0]}
+                    </p>
                   </div>
 
-                  <h3 className="text-lg font-black text-slate-900 group-hover:text-rose-600 transition-colors leading-snug">
-                    {art.title}
-                  </h3>
-
-                  <p className="text-xs font-medium text-slate-600 line-clamp-2 leading-relaxed">
-                    {art.content[0]}
-                  </p>
+                  <div className="flex items-center justify-between pt-3 border-t-2 border-slate-100 text-xs font-black">
+                    <span className="text-slate-500 uppercase">{art.wordCount} Words • 10 Vocab + 15 Quiz</span>
+                    <span className="text-[#2D2319] bg-[#FEF3C7] px-3 py-1 rounded-lg border border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319] inline-flex items-center gap-1 group-hover:bg-[#FDE68A]">
+                      {isCompleted ? 'Re-read' : 'Preview Vocab'} <ArrowRight className="w-3.5 h-3.5 stroke-[3]" />
+                    </span>
+                  </div>
                 </div>
-
-                <div className="flex items-center justify-between pt-3 border-t-2 border-slate-100 text-xs font-black">
-                  <span className="text-slate-500 uppercase">{art.wordCount} Words • 10 Vocab + 15 Quiz</span>
-                  <span className="text-slate-900 bg-amber-300 px-3 py-1 rounded-lg border border-slate-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] inline-flex items-center gap-1 group-hover:bg-amber-400">
-                    {isCompleted ? 'Re-read' : 'Preview Vocab'} <ArrowRight className="w-3.5 h-3.5 stroke-[3]" />
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     );
   }

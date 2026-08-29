@@ -25,7 +25,9 @@ export const HabitDashboard: React.FC<HabitDashboardProps> = ({ onStartHabit, on
     totalArticlesRead,
     dailyIndonesianProgress,
     dailyEnglishProgress,
-    dailyMentalMathProgress
+    dailyMentalMathProgress,
+    customIndonesianArticles,
+    customEnglishArticles
   } = useHabit();
 
   return (
@@ -187,6 +189,12 @@ export const HabitDashboard: React.FC<HabitDashboardProps> = ({ onStartHabit, on
                     <Layers className="w-3.5 h-3.5 text-[#047857]" />
                     <span>Kuis Kosakata & Pemahaman</span>
                   </div>
+                  {customEnglishArticles.length > 0 && (
+                    <div className="flex items-center gap-1.5 text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-md border border-amber-300">
+                      <span>🍀</span>
+                      <span>{customEnglishArticles.length} Naskah PDF/Link Tersimpan</span>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -305,6 +313,12 @@ export const HabitDashboard: React.FC<HabitDashboardProps> = ({ onStartHabit, on
                     <Layers className="w-3.5 h-3.5 text-[#10B981]" />
                     <span>Kuis Isian + Benar/Salah</span>
                   </div>
+                  {customIndonesianArticles.length > 0 && (
+                    <div className="flex items-center gap-1.5 text-emerald-800 bg-emerald-100/90 px-2 py-0.5 rounded-md border border-emerald-300">
+                      <span>🍀</span>
+                      <span>{customIndonesianArticles.length} Naskah PDF/Link Tersimpan</span>
+                    </div>
+                  )}
                 </div>
               </div>
 

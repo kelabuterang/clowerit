@@ -3,15 +3,16 @@ import { SentenceDrillItem } from '../types';
 export const SENTENCE_DRILL_LIST: SentenceDrillItem[] = [
   {
     id: 'snt-1',
-    indonesian: 'Sebuah studi baru mengungkapkan bahwa simpanse suka mengikuti tren sosial.',
-    targetEnglish: 'A new study reveals that chimpanzees like to follow social trends.',
+    indonesian: 'Sebuah studi baru mengungkapkan bahwa simpanse suka mengikuti tren sosial di kelompok mereka.',
+    targetEnglish: 'A new study reveals that chimpanzees like to follow social trends in their groups.',
     acceptedVariations: [
-      'A new study reveals that chimpanzees love to follow social trends.',
-      'A recent study reveals that chimpanzees like to follow social trends.',
-      'A new study shows that chimpanzees like to follow social trends.',
-      'A recent study shows that chimpanzees love following social trends.'
+      'A new study reveals that chimpanzees love to follow social trends in their groups.',
+      'A recent study reveals that chimpanzees like to follow social trends in their groups.',
+      'A new study shows that chimpanzees like to follow social trends in their groups.',
+      'A recent study shows that chimpanzees love following social trends in their groups.'
     ],
     level: 'Beginner',
+    sourceArticleTitle: 'Do Animals Have Cultural Trends? (Animal Cognition)',
     grammarTopic: 'Simple Present Tense & Noun Clause (That-clause)',
     grammarExplanation: 'Gunakan Simple Present (S + V1/V-s) untuk fakta umum ilmiah (study reveals...). Klausa pelengkap diawali konjungsi "that" diikuti subjek jamak (chimpanzees like...).',
     vocabHints: [
@@ -31,6 +32,7 @@ export const SENTENCE_DRILL_LIST: SentenceDrillItem[] = [
       'If global temperatures continue rising, heat waves will be much more deadly.'
     ],
     level: 'Intermediate',
+    sourceArticleTitle: 'The Urban Forest Revolution: Combating Extreme Heat',
     grammarTopic: 'Conditional Sentence Type 1 (Real in Present/Future)',
     grammarExplanation: 'Rumus Conditional Type 1: [If + Simple Present (S + V1/V-s), S + will + V1]. Digunakan untuk menyatakan kemungkinan nyata di masa depan.',
     vocabHints: [
@@ -50,6 +52,7 @@ export const SENTENCE_DRILL_LIST: SentenceDrillItem[] = [
       'The biodegradable sponge is made from squid bones and cotton fibers.'
     ],
     level: 'Intermediate',
+    sourceArticleTitle: 'Biodegradable Polymers from Marine Biomass',
     grammarTopic: 'Passive Voice (Simple Past / Present: be + V3)',
     grammarExplanation: 'Rumus Passive Voice: [Subjek + be (is/was) + V3 (made/created) + by/from...]. Digunakan ketika fokus kalimat berada pada objek/hasil buatan.',
     vocabHints: [
@@ -69,6 +72,7 @@ export const SENTENCE_DRILL_LIST: SentenceDrillItem[] = [
       'Scientists have discovered that breathing through your nose can decrease blood pressure.'
     ],
     level: 'Intermediate',
+    sourceArticleTitle: 'The Physiology of Nasal Respiration & Stress Reduction',
     grammarTopic: 'Present Perfect Tense & Gerund as Subject',
     grammarExplanation: 'Rumus Present Perfect: [S + have/has + V3 (have found)]. Pada anak kalimat, "breathing through the nose" berfungsi sebagai Gerund Subject (V-ing sebagai nomina).',
     vocabHints: [
@@ -88,6 +92,7 @@ export const SENTENCE_DRILL_LIST: SentenceDrillItem[] = [
       'Although most plastics are hard to break down, certain bacteria can degrade synthetic polymers.'
     ],
     level: 'Advanced',
+    sourceArticleTitle: 'Enzymatic Plastic Degradation by Marine Bacteria',
     grammarTopic: 'Concessive Clause (Although / Even though)',
     grammarExplanation: 'Rumus Concessive Clause: [Although + Clause (S + V), Main Clause (S + V)]. Menghubungkan dua klausa yang bertentangan atau menyatakan konsesi.',
     vocabHints: [
@@ -107,6 +112,7 @@ export const SENTENCE_DRILL_LIST: SentenceDrillItem[] = [
       'We should sleep adequately every night so that our brains can eliminate metabolic toxins.'
     ],
     level: 'Intermediate',
+    sourceArticleTitle: 'Why Deep Sleep Cleanses the Brain: The Glymphatic System',
     grammarTopic: 'Modals of Necessity (Should/Must) & Purpose Clause (So that)',
     grammarExplanation: 'Gunakan modal "should/must + V1" untuk keharusan/anjuran. Konjungsi "so that + clause (can + V1)" digunakan untuk menyatakan tujuan (purpose).',
     vocabHints: [
@@ -125,6 +131,7 @@ export const SENTENCE_DRILL_LIST: SentenceDrillItem[] = [
       'Adolescents who restrict social media use tend to get better sleep.'
     ],
     level: 'Advanced',
+    sourceArticleTitle: 'Digital Wellbeing and Adolescent Sleep Architecture',
     grammarTopic: 'Relative / Adjective Clause with "Who" as Subject',
     grammarExplanation: 'Rumus Relative Clause: [Noun (Teens) + who + V (limit...) + Main Predicate (tend to have...)]. Relative pronoun "who" merujuk pada subjek manusia.',
     vocabHints: [
@@ -144,6 +151,7 @@ export const SENTENCE_DRILL_LIST: SentenceDrillItem[] = [
       'If companies innovate sustainably, AI will produce more new jobs.'
     ],
     level: 'Intermediate',
+    sourceArticleTitle: 'Artificial Intelligence and the Future of Labor Markets',
     grammarTopic: 'Conditional Sentence & Adverb of Manner (Sustainably)',
     grammarExplanation: 'Conditional Type 1 memadukan klausul syarat "If companies innovate (V1)..." dengan klausa hasil "AI will create (will + V1)...". Gunakan adverb of manner "-ly" untuk menerangkan kata kerja.',
     vocabHints: [
@@ -163,6 +171,7 @@ export const SENTENCE_DRILL_LIST: SentenceDrillItem[] = [
       'Coastal cities face higher flood risks due to continuous land subsidence.'
     ],
     level: 'Advanced',
+    sourceArticleTitle: 'Urban Subsidence & Coastal Sea Level Dynamics',
     grammarTopic: 'Cause & Effect Clause (Because + Clause vs Due to + Noun)',
     grammarExplanation: 'Gunakan "because + Subject + Verb" (because the land continues to subside) atau "due to + Noun Phrase" (due to land subsidence) untuk menyatakan sebab akibat.',
     vocabHints: [
@@ -174,21 +183,222 @@ export const SENTENCE_DRILL_LIST: SentenceDrillItem[] = [
   },
   {
     id: 'snt-10',
-    indonesian: 'Orang yang memiliki kepribadian terbuka dan mandiri sering dianggap keren oleh lingkungan mereka.',
-    targetEnglish: 'People who have open and autonomous personalities are often considered cool by their peers.',
+    indonesian: 'Pohon-pohon di hutan berkomunikasi satu sama lain melalui jaringan jamur bawah tanah.',
+    targetEnglish: 'Trees in the forest communicate with each other through underground fungal networks.',
     acceptedVariations: [
-      'People who have open and autonomous personalities are often regarded as cool by their environment.',
-      'Individuals who are open and independent are often seen as cool by their peers.',
-      'People who possess open and autonomous traits are often considered cool.'
+      'Forest trees communicate with one another through underground fungal networks.',
+      'Trees in a forest communicate with each other via underground mycorrhizal networks.',
+      'Trees communicate with each other through underground fungal networks in the forest.'
+    ],
+    level: 'Intermediate',
+    sourceArticleTitle: 'The Wood Wide Web: Subterranean Fungal Communication',
+    grammarTopic: 'Prepositional Phrases of Instrument & Location (through / in)',
+    grammarExplanation: 'Frasa preposisi "through underground fungal networks" bertindak sebagai adverbial cara/perantara (means), menjelaskan bagaimana aksi "communicate" berlangsung.',
+    vocabHints: [
+      { indonesian: 'Pohon di hutan', english: 'Trees in the forest', type: 'Noun Phrase' },
+      { indonesian: 'Berkomunikasi satu sama lain', english: 'Communicate with each other', type: 'Verb Phrase' },
+      { indonesian: 'Melalui', english: 'Through / via', type: 'Preposition' },
+      { indonesian: 'Jaringan jamur bawah tanah', english: 'Underground fungal networks', type: 'Noun Phrase' }
+    ]
+  },
+  {
+    id: 'snt-11',
+    indonesian: 'Gurita mengubah warna kulit mereka saat tidur ketika mereka mengalami mimpi aktif.',
+    targetEnglish: 'Octopuses change their skin color while sleeping when they experience active dreaming.',
+    acceptedVariations: [
+      'An octopus changes its skin color while sleeping when experiencing active dreams.',
+      'Octopuses change their skin colors while sleeping when they undergo active dreams.',
+      'Octopuses alter their skin color during sleep when they experience active dreaming.'
     ],
     level: 'Advanced',
-    grammarTopic: 'Passive Voice with Adverb of Frequency (are often considered)',
-    grammarExplanation: 'Pola kalimat: [S (People who...) + are (to be) + often (adverb) + considered (V3) + by agent]. Menggabungkan relative clause dan passive voice.',
+    sourceArticleTitle: 'Do Cephalopods Dream? Neuro-imaging in Octopuses',
+    grammarTopic: 'Time Clauses with "While" & "When"',
+    grammarExplanation: 'Klausa waktu "while sleeping" (participle clause) dan "when they experience..." memberikan konteks temporal simultan terhadap klausa utama.',
     vocabHints: [
-      { indonesian: 'Orang yang memiliki kepribadian terbuka', english: 'People who have open personalities', type: 'Relative Clause' },
-      { indonesian: 'Mandiri', english: 'Autonomous / independent', type: 'Adjective' },
-      { indonesian: 'Sering dianggap', english: 'Are often considered / regarded as', type: 'Passive Phrase' },
-      { indonesian: 'Lingkungan / teman sebaya', english: 'Their peers / environment', type: 'Noun' }
+      { indonesian: 'Gurita', english: 'Octopuses / octopus', type: 'Noun' },
+      { indonesian: 'Mengubah warna kulit', english: 'Change their skin color', type: 'Verb Phrase' },
+      { indonesian: 'Saat tidur', english: 'While sleeping / during sleep', type: 'Time Phrase' },
+      { indonesian: 'Mimpi aktif', english: 'Active dreaming', type: 'Noun Phrase' }
+    ]
+  },
+  {
+    id: 'snt-12',
+    indonesian: 'Permukaan aspal yang gelap menyerap radiasi matahari dalam jumlah besar pada siang hari.',
+    targetEnglish: 'Dark asphalt surfaces absorb vast amounts of solar radiation during peak daylight hours.',
+    acceptedVariations: [
+      'Dark asphalt surfaces absorb huge amounts of solar radiation during the daytime.',
+      'Dark asphalt absorbs large amounts of solar radiation during peak daylight hours.',
+      'Surfaces made of dark asphalt absorb vast amounts of solar energy during the day.'
+    ],
+    level: 'Intermediate',
+    sourceArticleTitle: 'The Urban Forest Revolution: Combating Extreme Heat',
+    grammarTopic: 'Quantifiers (vast amounts of) & Time Adverbial',
+    grammarExplanation: 'Gunakan quantifier "vast amounts of + uncountable noun (solar radiation)" untuk menyatakan volume energi yang sangat besar dan tak terhitung.',
+    vocabHints: [
+      { indonesian: 'Permukaan aspal yang gelap', english: 'Dark asphalt surfaces', type: 'Noun Phrase' },
+      { indonesian: 'Menyerap', english: 'Absorb', type: 'Verb' },
+      { indonesian: 'Dalam jumlah besar', english: 'Vast amounts of / huge amounts of', type: 'Quantifier' },
+      { indonesian: 'Radiasi matahari', english: 'Solar radiation', type: 'Noun Phrase' }
+    ]
+  },
+  {
+    id: 'snt-13',
+    indonesian: 'Menanam pohon asli lokal dapat mempercepat pertumbuhan hutan kota hingga sepuluh kali lipat.',
+    targetEnglish: 'Planting native indigenous trees can accelerate urban forest growth by up to ten times.',
+    acceptedVariations: [
+      'Planting native trees can speed up urban forest growth up to ten times.',
+      'Cultivating indigenous tree species can accelerate urban forest growth by ten times.',
+      'Planting indigenous trees can boost urban canopy growth ten times faster.'
+    ],
+    level: 'Intermediate',
+    sourceArticleTitle: 'The Miyawaki Method and Urban Canopy Expansion',
+    grammarTopic: 'Gerund as Subject (Planting...) & Modal Verb (Can)',
+    grammarExplanation: 'Subjek kalimat diawali gerund "Planting native indigenous trees". Predikat menggunakan modal "can accelerate" untuk menyatakan kemampuan/potensi.',
+    vocabHints: [
+      { indonesian: 'Menanam pohon asli', english: 'Planting native indigenous trees', type: 'Gerund Subject' },
+      { indonesian: 'Mempercepat pertumbuhan', english: 'Accelerate growth / speed up growth', type: 'Verb Phrase' },
+      { indonesian: 'Hutan kota', english: 'Urban forest', type: 'Noun Phrase' },
+      { indonesian: 'Hingga sepuluh kali lipat', english: 'By up to ten times', type: 'Adverbial Phrase' }
+    ]
+  },
+  {
+    id: 'snt-14',
+    indonesian: 'Bakteri laut yang baru ditemukan mampu memecah ikatan kimia plastik dalam hitungan minggu.',
+    targetEnglish: 'Newly discovered marine bacteria are capable of breaking down chemical plastic bonds within weeks.',
+    acceptedVariations: [
+      'Newly discovered marine bacteria can break down plastic chemical bonds in a few weeks.',
+      'The newly found marine bacteria are able to degrade chemical bonds of plastic within weeks.',
+      'Newly discovered ocean bacteria can break down chemical plastic bonds within weeks.'
+    ],
+    level: 'Advanced',
+    sourceArticleTitle: 'Enzymatic Plastic Degradation by Marine Bacteria',
+    grammarTopic: 'Adjective Phrase "capable of + V-ing" & Time Preposition "Within"',
+    grammarExplanation: 'Konstruksi "be capable of + Gerund (breaking down...)" setara dengan modal "can/able to". Preposisi "within weeks" menandakan batas waktu selesainya proses.',
+    vocabHints: [
+      { indonesian: 'Bakteri laut yang baru ditemukan', english: 'Newly discovered marine bacteria', type: 'Noun Phrase' },
+      { indonesian: 'Mampu memecah', english: 'Are capable of breaking down / can break down', type: 'Predicate Phrase' },
+      { indonesian: 'Ikatan kimia', english: 'Chemical bonds', type: 'Noun Phrase' },
+      { indonesian: 'Dalam hitungan minggu', english: 'Within weeks / in a matter of weeks', type: 'Time Phrase' }
+    ]
+  },
+  {
+    id: 'snt-15',
+    indonesian: 'Para insinyur terinspirasi oleh struktur sarang rayap untuk merancang sistem pendingin hemat energi.',
+    targetEnglish: 'Engineers were inspired by termite mound structures to design energy-efficient cooling systems.',
+    acceptedVariations: [
+      'Engineers got inspired by termite mounds to design energy-efficient cooling systems.',
+      'Architects were inspired by the structure of termite mounds to create energy-efficient cooling systems.',
+      'Engineers drew inspiration from termite mound structures to design passive cooling systems.'
+    ],
+    level: 'Advanced',
+    sourceArticleTitle: 'Biomimicry: Termite Architecture in Modern Ventilation',
+    grammarTopic: 'Passive Voice (were inspired by) & Infinitive of Purpose (to design)',
+    grammarExplanation: 'Bentuk pasif "were inspired by" dipadukan dengan infinitive of purpose "to design..." untuk menjelaskan maksud dari aksi tersebut.',
+    vocabHints: [
+      { indonesian: 'Para insinyur', english: 'Engineers', type: 'Noun' },
+      { indonesian: 'Terinspirasi oleh', english: 'Were inspired by', type: 'Passive Verb' },
+      { indonesian: 'Struktur sarang rayap', english: 'Termite mound structures', type: 'Noun Phrase' },
+      { indonesian: 'Sistem pendingin hemat energi', english: 'Energy-efficient cooling systems', type: 'Noun Phrase' }
+    ]
+  },
+  {
+    id: 'snt-16',
+    indonesian: 'Membaca secara konsisten selama dua puluh menit setiap hari dapat memperluas kosakata aktif kita.',
+    targetEnglish: 'Reading consistently for twenty minutes every day can expand our active vocabulary.',
+    acceptedVariations: [
+      'Reading consistently for 20 minutes a day can broaden our active vocabulary.',
+      'Consistently reading for twenty minutes each day can expand our active vocabulary.',
+      'Reading for twenty minutes daily can significantly improve our active vocabulary.'
+    ],
+    level: 'Beginner',
+    sourceArticleTitle: 'The Compounding Power of Daily Reading Habits',
+    grammarTopic: 'Gerund as Subject with Adverb of Frequency',
+    grammarExplanation: 'Gerund "Reading consistently for twenty minutes every day" bertindak sebagai satu kesatuan subjek tunggal yang diikuti modal "can expand".',
+    vocabHints: [
+      { indonesian: 'Membaca secara konsisten', english: 'Reading consistently', type: 'Gerund Phrase' },
+      { indonesian: 'Dua puluh menit setiap hari', english: 'For twenty minutes every day', type: 'Time Phrase' },
+      { indonesian: 'Dapat memperluas', english: 'Can expand / can broaden', type: 'Modal Verb' },
+      { indonesian: 'Kosakata aktif', english: 'Active vocabulary', type: 'Noun Phrase' }
+    ]
+  },
+  {
+    id: 'snt-17',
+    indonesian: 'Komputer kuantum dapat memecahkan perhitungan rumit yang membutuhkan ribuan tahun bagi komputer biasa.',
+    targetEnglish: 'Quantum computers can solve complex calculations that would take thousands of years for ordinary computers.',
+    acceptedVariations: [
+      'Quantum computers can solve complicated calculations that take thousands of years for standard computers.',
+      'A quantum computer can solve complex calculations that would require thousands of years for conventional computers.',
+      'Quantum computers are able to solve complex equations that would take classical computers thousands of years.'
+    ],
+    level: 'Advanced',
+    sourceArticleTitle: 'Quantum Superposition and Computational Breakthroughs',
+    grammarTopic: 'Relative Clause (that would take...) & Conditional Modal (would)',
+    grammarExplanation: 'Klausa penjelas "that would take thousands of years" menerangkan nomina "complex calculations" dengan modal hipotetis "would".',
+    vocabHints: [
+      { indonesian: 'Komputer kuantum', english: 'Quantum computers', type: 'Noun Phrase' },
+      { indonesian: 'Memecahkan perhitungan rumit', english: 'Solve complex calculations', type: 'Verb Phrase' },
+      { indonesian: 'Membutuhkan ribuan tahun', english: 'Would take thousands of years', type: 'Predicate Phrase' },
+      { indonesian: 'Komputer biasa', english: 'Ordinary computers / conventional computers', type: 'Noun Phrase' }
+    ]
+  },
+  {
+    id: 'snt-18',
+    indonesian: 'Cahaya biru dari layar gawai dapat menghambat produksi melatonin alami dalam tubuh.',
+    targetEnglish: 'Blue light from device screens can suppress natural melatonin production in the body.',
+    acceptedVariations: [
+      'Blue light emitted from screen devices can inhibit natural melatonin production in the body.',
+      'The blue light from screens can reduce the body’s natural production of melatonin.',
+      'Blue light from digital screens can suppress natural melatonin production inside the body.'
+    ],
+    level: 'Intermediate',
+    sourceArticleTitle: 'Circadian Rhythms and Screen Illumination',
+    grammarTopic: 'Subject-Verb Agreement with Prepositional Modifiers',
+    grammarExplanation: 'Subjek utama adalah "Blue light" (uncountable), dimodifikasi oleh frasa "from device screens", dengan kata kerja modal "can suppress".',
+    vocabHints: [
+      { indonesian: 'Cahaya biru', english: 'Blue light', type: 'Noun Phrase' },
+      { indonesian: 'Layar gawai', english: 'Device screens', type: 'Noun Phrase' },
+      { indonesian: 'Menghambat produksi', english: 'Suppress production / inhibit production', type: 'Verb Phrase' },
+      { indonesian: 'Dalam tubuh', english: 'In the body', type: 'Prepositional Phrase' }
+    ]
+  },
+  {
+    id: 'snt-19',
+    indonesian: 'Organisme laut dalam menghasilkan cahaya mereka sendiri untuk menarik mangsa dan berkomunikasi.',
+    targetEnglish: 'Deep sea organisms produce their own light to attract prey and communicate.',
+    acceptedVariations: [
+      'Deep ocean creatures generate their own light to lure prey and communicate.',
+      'Deep-sea organisms create their own light in order to attract prey and communicate.',
+      'Deep sea animals produce their own glow to attract prey and communicate with each other.'
+    ],
+    level: 'Beginner',
+    sourceArticleTitle: 'Bioluminescence in the Abyssal Ocean Zone',
+    grammarTopic: 'Infinitive of Purpose with Compound Verbs (to attract... and communicate)',
+    grammarExplanation: 'Infinitive marker "to" menghubungkan dua kata kerja tujuan: "to [attract prey] and [communicate]".',
+    vocabHints: [
+      { indonesian: 'Organisme laut dalam', english: 'Deep sea organisms', type: 'Noun Phrase' },
+      { indonesian: 'Menghasilkan cahaya mereka sendiri', english: 'Produce their own light', type: 'Verb Phrase' },
+      { indonesian: 'Menarik mangsa', english: 'Attract prey / lure prey', type: 'Infinitive Phrase' },
+      { indonesian: 'Berkomunikasi', english: 'Communicate', type: 'Verb' }
+    ]
+  },
+  {
+    id: 'snt-20',
+    indonesian: 'Kebiasaan kecil yang diulang setiap hari akan menghasilkan perubahan besar dalam jangka panjang.',
+    targetEnglish: 'Small habits repeated every day will produce massive changes in the long run.',
+    acceptedVariations: [
+      'Small habits that are repeated daily will generate significant changes in the long term.',
+      'Tiny habits repeated each day will create huge changes over time.',
+      'Small habits repeated every day will yield big changes in the long run.'
+    ],
+    level: 'Intermediate',
+    sourceArticleTitle: 'The Compounding Power of Daily Reading Habits',
+    grammarTopic: 'Past Participle as Reduced Relative Clause (repeated every day)',
+    grammarExplanation: '"repeated every day" adalah pemendekan (reduction) dari relative clause "which are repeated every day", memodifikasi subjek "Small habits".',
+    vocabHints: [
+      { indonesian: 'Kebiasaan kecil', english: 'Small habits / tiny habits', type: 'Noun Phrase' },
+      { indonesian: 'Diulang setiap hari', english: 'Repeated every day / repeated daily', type: 'Participle Phrase' },
+      { indonesian: 'Menghasilkan perubahan besar', english: 'Produce massive changes / create huge changes', type: 'Verb Phrase' },
+      { indonesian: 'Dalam jangka panjang', english: 'In the long run / in the long term', type: 'Idiomatic Phrase' }
     ]
   }
 ];

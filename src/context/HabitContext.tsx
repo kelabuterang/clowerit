@@ -31,6 +31,7 @@ interface HabitContextType {
   allIndonesianArticles: IndonesianArticle[];
   allEnglishArticles: EnglishArticle[];
   addCustomArticle: (type: 'getah-sanubari' | 'ranting-kata', article: IndonesianArticle | EnglishArticle) => void;
+  deleteCustomArticle: (type: 'getah-sanubari' | 'ranting-kata', articleId: string) => void;
   resetDailyHabitsForTesting: () => void;
   playSuccessSound: () => void;
   triggerCelebration: () => void;
@@ -185,6 +186,14 @@ export const HabitProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setCustomIndonesianArticles(prev => [article as IndonesianArticle, ...prev]);
     } else {
       setCustomEnglishArticles(prev => [article as EnglishArticle, ...prev]);
+    }
+  };
+
+  const deleteCustomArticle = (type: 'getah-sanubari' | 'ranting-kata', articleId: string) => {
+    if (type === 'getah-sanubari') {
+      setCustomIndonesianArticles(prev => prev.filter(a => a.id !== articleId));
+    } else {
+      setCustomEnglishArticles(prev => prev.filter(a => a.id !== articleId));
     }
   };
 
@@ -472,6 +481,7 @@ export const HabitProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         allIndonesianArticles,
         allEnglishArticles,
         addCustomArticle,
+        deleteCustomArticle,
         resetDailyHabitsForTesting,
         playSuccessSound,
         triggerCelebration

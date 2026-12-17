@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
-import { Brain, Sparkles, ArrowRight, ChevronRight, Lightbulb, Play } from 'lucide-react';
+import { Brain, Sparkles, ArrowRight, ChevronRight, Lightbulb, Play, Target } from 'lucide-react';
 import { MENTAL_MATH_GUIDES } from '../data/mentalMathData';
+import { useHabit } from '../context/HabitContext';
 
 interface Props {
-  onStartQuiz: () => void;
+  onStartQuiz: (drillPack?: string) => void;
 }
 
 export const MentalMathGuideView: React.FC<Props> = ({ onStartQuiz }) => {
+  const { theme } = useHabit();
+  const isCoastal = theme === 'coastal';
   const [selectedGuideId, setSelectedGuideId] = useState<string>(MENTAL_MATH_GUIDES[0].id);
 
   // Interactive Live Sandbox State
@@ -20,26 +23,26 @@ export const MentalMathGuideView: React.FC<Props> = ({ onStartQuiz }) => {
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
       {/* Header Banner */}
-      <div className="bg-purple-300 text-slate-950 rounded-2xl p-6 sm:p-8 border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col md:flex-row items-center justify-between gap-6">
+      <div className={`${isCoastal ? 'bg-[#D0E1F0] text-[#1E293B] border-[#1E293B] shadow-[4px_4px_0px_0px_#1E293B]' : 'bg-[#CCD5AE] text-[#283618] border-[#283618] shadow-[4px_4px_0px_0px_#283618]'} rounded-2xl p-6 sm:p-8 border-2 flex flex-col md:flex-row items-center justify-between gap-6`}>
         <div className="space-y-2 max-w-xl">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white border border-slate-900 text-xs font-black tracking-widest uppercase">
-            <Brain className="w-3.5 h-3.5 text-purple-700 stroke-[2.5]" />
+          <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white border ${isCoastal ? 'border-[#1E293B] text-[#1E40AF]' : 'border-[#283618] text-[#3A5A40]'} text-xs font-black tracking-widest uppercase`}>
+            <Brain className={`w-3.5 h-3.5 ${isCoastal ? 'text-[#2563EB]' : 'text-[#588157]'} stroke-[2.5]`} />
             MATERI & TRIK WIKIHOW
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black leading-snug uppercase tracking-tight text-slate-900">
+          <h1 className={`text-2xl sm:text-3xl font-black leading-snug uppercase tracking-tight ${isCoastal ? 'text-[#1E293B]' : 'text-[#283618]'}`}>
             Panduan Lengkap Mental Math
           </h1>
-          <p className="text-xs sm:text-sm text-slate-800 font-bold leading-relaxed">
+          <p className={`text-xs sm:text-sm ${isCoastal ? 'text-[#334155]' : 'text-[#3A5A40]'} font-bold leading-relaxed`}>
             Rangkuman metode dan trik cepat berhitung di luar kepala (bersumber dari WikiHow: Cara Melakukan Mental Math).
           </p>
         </div>
 
         <button
-          onClick={onStartQuiz}
-          className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-black px-6 py-3.5 rounded-xl border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] text-xs sm:text-sm uppercase flex items-center gap-2 shrink-0 cursor-pointer active:translate-y-0.5"
+          onClick={() => onStartQuiz('daily')}
+          className={`${isCoastal ? 'bg-[#2563EB] hover:bg-blue-700 border-[#1E293B] shadow-[3px_3px_0px_0px_#1E293B]' : 'bg-[#709752] hover:bg-[#588157] border-[#283618] shadow-[3px_3px_0px_0px_#283618]'} text-white font-black px-6 py-3.5 rounded-xl border-2 text-xs sm:text-sm uppercase flex items-center gap-2 shrink-0 cursor-pointer active:translate-y-0.5 transition-all`}
         >
-          <Play className="w-4 h-4 fill-slate-950" />
-          Mulai Latihan Soal
+          <Play className="w-4 h-4 fill-white" />
+          Mulai Latihan Harian
         </button>
       </div>
 
@@ -47,7 +50,7 @@ export const MentalMathGuideView: React.FC<Props> = ({ onStartQuiz }) => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Left Nav List */}
         <div className="space-y-2">
-          <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider px-1">
+          <h3 className={`text-xs font-black ${isCoastal ? 'text-[#1E293B]' : 'text-[#283618]'} uppercase tracking-wider px-1`}>
             Pilih Modul Trik:
           </h3>
 
@@ -56,21 +59,21 @@ export const MentalMathGuideView: React.FC<Props> = ({ onStartQuiz }) => {
               <button
                 key={g.id}
                 onClick={() => setSelectedGuideId(g.id)}
-                className={`w-full text-left p-3.5 rounded-xl border-2 border-slate-900 transition-all flex items-center justify-between cursor-pointer active:translate-y-0.5 ${
+                className={`w-full text-left p-3.5 rounded-xl border-2 ${isCoastal ? 'border-[#1E293B]' : 'border-[#283618]'} transition-all flex items-center justify-between cursor-pointer active:translate-y-0.5 ${
                   selectedGuideId === g.id
-                    ? 'bg-amber-300 text-slate-950 font-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]'
+                    ? (isCoastal ? 'bg-[#E0EBF5] text-[#1E293B] font-black shadow-[3px_3px_0px_0px_#1E293B]' : 'bg-[#E9EDC9] text-[#283618] font-black shadow-[3px_3px_0px_0px_#283618]')
                     : 'bg-white text-slate-800 hover:bg-slate-50'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="font-mono text-xs w-6 h-6 rounded-md bg-white border border-slate-900 text-slate-900 font-black flex items-center justify-center shrink-0">
+                  <span className={`font-mono text-xs w-6 h-6 rounded-md bg-white border ${isCoastal ? 'border-[#1E293B] text-[#1E293B]' : 'border-[#283618] text-[#283618]'} font-black flex items-center justify-center shrink-0`}>
                     {idx + 1}
                   </span>
                   <span className="text-xs sm:text-sm font-bold truncate">
                     {g.title}
                   </span>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-900 shrink-0 stroke-[2.5]" />
+                <ChevronRight className={`w-4 h-4 ${isCoastal ? 'text-[#1E293B]' : 'text-[#283618]'} shrink-0 stroke-[2.5]`} />
               </button>
             ))}
           </div>
@@ -78,43 +81,54 @@ export const MentalMathGuideView: React.FC<Props> = ({ onStartQuiz }) => {
 
         {/* Right Detailed Guide Content */}
         <div className="md:col-span-2 space-y-6">
-          <div className="bg-white rounded-2xl p-6 sm:p-8 border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-6">
+          <div className={`bg-white rounded-2xl p-6 sm:p-8 border-2 ${isCoastal ? 'border-[#1E293B] shadow-[4px_4px_0px_0px_#1E293B]' : 'border-[#283618] shadow-[4px_4px_0px_0px_#283618]'} space-y-6`}>
             {/* Guide Title & Category */}
-            <div className="space-y-1.5 pb-4 border-b-2 border-slate-100">
-              <span className="text-xs font-black uppercase text-purple-950 bg-purple-200 px-3 py-1 rounded-md border border-slate-900 inline-block">
-                {activeGuide.badge}
-              </span>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 uppercase tracking-tight">
-                {activeGuide.title}
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-700 font-medium">
-                {activeGuide.description}
-              </p>
+            <div className="space-y-2 pb-4 border-b-2 border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <span className={`text-xs font-black uppercase ${isCoastal ? 'text-[#1E40AF] bg-[#E0EBF5] border-[#93C5FD]' : 'text-[#3A5A40] bg-[#E9EDC9] border-[#A3B18A]'} px-3 py-1 rounded-md border inline-block mb-1.5`}>
+                  {activeGuide.badge}
+                </span>
+                <h2 className={`text-xl sm:text-2xl font-black ${isCoastal ? 'text-[#1E293B]' : 'text-[#283618]'} uppercase tracking-tight`}>
+                  {activeGuide.title}
+                </h2>
+                <p className={`text-xs sm:text-sm ${isCoastal ? 'text-[#475569]' : 'text-[#574332]'} font-medium mt-1`}>
+                  {activeGuide.description}
+                </p>
+              </div>
+
+              {/* Dedicated 15-Question Module Drill Button */}
+              <button
+                onClick={() => onStartQuiz(`drill-${activeGuide.id}`)}
+                className={`${isCoastal ? 'bg-[#2563EB] hover:bg-blue-700 border-[#1E293B] shadow-[3px_3px_0px_0px_#1E293B]' : 'bg-[#709752] hover:bg-[#588157] border-[#283618] shadow-[3px_3px_0px_0px_#283618]'} text-white font-black px-4 py-3 rounded-xl border-2 text-xs uppercase flex items-center justify-center gap-1.5 shrink-0 cursor-pointer active:translate-y-0.5 transition-all`}
+              >
+                <Target className="w-4 h-4" />
+                <span>Drilling 15 Soal Modul Ini</span>
+              </button>
             </div>
 
             {/* Step by step */}
             <div className="space-y-4">
-              <h4 className="text-sm font-black text-slate-900 uppercase tracking-tight">
+              <h4 className={`text-sm font-black ${isCoastal ? 'text-[#1E293B]' : 'text-[#283618]'} uppercase tracking-tight`}>
                 Langkah-Langkah Perhitungan di Kepala:
               </h4>
 
               <div className="space-y-3">
                 {activeGuide.steps.map((step, sIdx) => (
-                  <div key={sIdx} className="bg-slate-50 rounded-xl p-4 border-2 border-slate-900 space-y-2">
+                  <div key={sIdx} className={`bg-slate-50 rounded-xl p-4 border-2 ${isCoastal ? 'border-[#1E293B]' : 'border-[#283618]'} space-y-2`}>
                     <div className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-md bg-slate-900 text-white font-black text-xs flex items-center justify-center shrink-0">
+                      <span className={`w-5 h-5 rounded-md ${isCoastal ? 'bg-[#1E293B]' : 'bg-[#283618]'} text-white font-black text-xs flex items-center justify-center shrink-0`}>
                         {sIdx + 1}
                       </span>
-                      <h5 className="font-black text-xs sm:text-sm text-slate-900">
+                      <h5 className={`font-black text-xs sm:text-sm ${isCoastal ? 'text-[#1E293B]' : 'text-[#283618]'}`}>
                         {step.title}
                       </h5>
                     </div>
-                    <p className="text-xs text-slate-700 font-medium pl-7">{step.explanation}</p>
+                    <p className={`text-xs ${isCoastal ? 'text-[#475569]' : 'text-[#574332]'} font-medium pl-7`}>{step.explanation}</p>
 
                     {step.example && (
                       <div className="mt-2 pl-7 text-xs bg-white p-3 rounded-lg border border-slate-300 space-y-1">
-                        <strong className="text-amber-900 font-black block uppercase">{step.example}</strong>
-                        <ul className="list-disc list-inside text-slate-700 space-y-0.5 font-mono text-[11px] font-medium">
+                        <strong className={`${isCoastal ? 'text-[#1E40AF]' : 'text-[#8C6B4F]'} font-black block uppercase`}>{step.example}</strong>
+                        <ul className={`list-disc list-inside ${isCoastal ? 'text-[#1E293B]' : 'text-[#283618]'} space-y-0.5 font-mono text-[11px] font-medium`}>
                           {step.exampleSteps.map((es, esIdx) => (
                             <li key={esIdx}>{es}</li>
                           ))}
@@ -128,126 +142,108 @@ export const MentalMathGuideView: React.FC<Props> = ({ onStartQuiz }) => {
 
             {/* Practice Questions */}
             <div className="space-y-3 pt-2">
-              <h4 className="text-sm font-black text-slate-900 uppercase tracking-tight">
+              <h4 className={`text-sm font-black ${isCoastal ? 'text-[#1E293B]' : 'text-[#283618]'} uppercase tracking-tight`}>
                 Contoh Latihan Cepat:
               </h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {activeGuide.practiceQuestions.map((pq, pqIdx) => (
-                  <div key={pqIdx} className="bg-amber-100 rounded-xl p-3 border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] space-y-1">
-                    <div className="font-mono font-black text-slate-900 text-xs sm:text-sm">
-                      {pq.question} <span className="text-emerald-800 font-black">= {pq.answer}</span>
+                  <div key={pqIdx} className={`${isCoastal ? 'bg-[#D0E1F0] border-[#1E293B] shadow-[2px_2px_0px_0px_#1E293B]' : 'bg-[#FAEDCD] border-[#283618] shadow-[2px_2px_0px_0px_#283618]'} rounded-xl p-3 border-2 space-y-1`}>
+                    <div className={`font-mono font-black ${isCoastal ? 'text-[#1E293B]' : 'text-[#283618]'} text-xs sm:text-sm`}>
+                      {pq.question} <span className={`${isCoastal ? 'text-[#2563EB]' : 'text-[#588157]'} font-black`}>= {pq.answer}</span>
                     </div>
-                    <p className="text-[11px] text-slate-700 leading-relaxed font-sans font-medium">
+                    <div className={`text-[11px] ${isCoastal ? 'text-[#1E40AF]' : 'text-[#8C6B4F]'} font-bold`}>
                       💡 {pq.tip}
-                    </p>
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* LIVE INTERACTIVE SANDBOX CALCULATOR FOR THIS TRICK */}
-            <div className="mt-6 pt-5 border-t-2 border-slate-100 space-y-4">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-600 stroke-[2.5]" />
-                <h4 className="text-sm font-black text-slate-900 uppercase tracking-tight">
-                  Coba Trik Ini Secara Interaktif!
-                </h4>
+            {/* Interactive Sandbox for Specific Modules */}
+            {selectedGuideId === 'magic-multiplication' && (
+              <div className={`${isCoastal ? 'bg-[#E0EBF5] border-[#1E293B]' : 'bg-[#E9EDC9] border-[#283618]'} rounded-xl p-4 border-2 space-y-3`}>
+                <div className="flex items-center gap-2">
+                  <Lightbulb className={`w-4 h-4 ${isCoastal ? 'text-[#2563EB]' : 'text-[#588157]'}`} />
+                  <h4 className={`text-xs font-black ${isCoastal ? 'text-[#1E293B]' : 'text-[#283618]'} uppercase`}>
+                    Interactive Sandbox Perkalian 11:
+                  </h4>
+                </div>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="number"
+                    min="10"
+                    max="99"
+                    value={sandboxNum1}
+                    onChange={e => setSandboxNum1(parseInt(e.target.value) || 10)}
+                    className={`w-20 p-2 bg-white rounded-lg border-2 ${isCoastal ? 'border-[#1E293B]' : 'border-[#283618]'} font-mono font-black text-center text-sm`}
+                  />
+                  <span className={`font-mono font-black text-sm ${isCoastal ? 'text-[#1E293B]' : 'text-[#283618]'}`}>× 11 =</span>
+                  <span className={`font-mono font-black text-base ${isCoastal ? 'text-[#2563EB] border-[#1E293B]' : 'text-[#709752] border-[#283618]'} bg-white px-3 py-2 rounded-lg border-2`}>
+                    {sandboxNum1 * 11}
+                  </span>
+                </div>
               </div>
+            )}
 
-              {/* Interactive Widget 1: Kuadrat Akhiran 5 */}
-              {activeGuide.id === 'squaring-ending-in-5' && (
-                <div className="bg-purple-100 p-4 rounded-xl border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] space-y-3">
-                  <div className="text-xs font-black uppercase text-purple-950">
-                    Hitung Kuadrat Angka Berakhiran 5:
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="number"
-                      step="10"
-                      value={sandboxSquare}
-                      onChange={e => setSandboxSquare(parseInt(e.target.value) || 5)}
-                      className="w-24 px-3 py-2 rounded-xl bg-white border-2 border-slate-900 font-mono font-black text-center"
-                    />
-                    <span className="font-mono font-black text-lg">²</span>
-                    <span className="font-black text-slate-900">=</span>
-                    <span className="font-mono font-black text-2xl text-purple-950">
-                      {sandboxSquare * sandboxSquare}
-                    </span>
-                  </div>
-                  <p className="text-xs text-purple-900 font-medium">
-                    💡 Cara di kepala: Digit depan {Math.floor(sandboxSquare / 10)} × ({Math.floor(sandboxSquare / 10)} + 1) = {Math.floor(sandboxSquare / 10) * (Math.floor(sandboxSquare / 10) + 1)}, lalu tempelkan <strong>25</strong> di belakangnya!
-                  </p>
+            {selectedGuideId === 'square-ending-5' && (
+              <div className={`${isCoastal ? 'bg-[#E0EBF5] border-[#1E293B]' : 'bg-[#E9EDC9] border-[#283618]'} rounded-xl p-4 border-2 space-y-3`}>
+                <div className="flex items-center gap-2">
+                  <Lightbulb className={`w-4 h-4 ${isCoastal ? 'text-[#2563EB]' : 'text-[#588157]'}`} />
+                  <h4 className={`text-xs font-black ${isCoastal ? 'text-[#1E293B]' : 'text-[#283618]'} uppercase`}>
+                    Interactive Sandbox Kuadrat 5:
+                  </h4>
                 </div>
-              )}
-
-              {/* Interactive Widget 2: Perkalian 11 */}
-              {activeGuide.id === 'multiplying-by-11' && (
-                <div className="bg-amber-200 p-4 rounded-xl border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] space-y-3">
-                  <div className="text-xs font-black uppercase text-slate-900">
-                    Hitung Perkalian 11 Cepat:
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="number"
-                      value={sandboxNum1}
-                      onChange={e => setSandboxNum1(parseInt(e.target.value) || 0)}
-                      className="w-24 px-3 py-2 rounded-xl bg-white border-2 border-slate-900 font-mono font-black text-center"
-                    />
-                    <span className="font-mono font-black">× 11</span>
-                    <span className="font-black text-slate-900">=</span>
-                    <span className="font-mono font-black text-2xl text-slate-950">
-                      {sandboxNum1 * 11}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-800 font-medium">
-                    💡 Pisahkan digit {String(sandboxNum1)[0]} dan {String(sandboxNum1)[1] || '0'}, sisipkan ({String(sandboxNum1)[0]} + {String(sandboxNum1)[1] || '0'} = {Number(String(sandboxNum1)[0]) + Number(String(sandboxNum1)[1] || 0)}) di tengahnya!
-                  </p>
+                <div className="flex items-center gap-3">
+                  <select
+                    value={sandboxSquare}
+                    onChange={e => setSandboxSquare(parseInt(e.target.value))}
+                    className={`p-2 bg-white rounded-lg border-2 ${isCoastal ? 'border-[#1E293B]' : 'border-[#283618]'} font-mono font-black text-sm`}
+                  >
+                    {[15, 25, 35, 45, 55, 65, 75, 85, 95, 105].map(n => (
+                      <option key={n} value={n}>{n}²</option>
+                    ))}
+                  </select>
+                  <span className={`font-mono font-black text-sm ${isCoastal ? 'text-[#1E293B]' : 'text-[#283618]'}`}>=</span>
+                  <span className={`font-mono font-black text-base ${isCoastal ? 'text-[#2563EB] border-[#1E293B]' : 'text-[#709752] border-[#283618]'} bg-white px-3 py-2 rounded-lg border-2`}>
+                    {sandboxSquare * sandboxSquare}
+                  </span>
                 </div>
-              )}
-
-              {/* Interactive Widget 3: Persentase Pembalikan */}
-              {activeGuide.id === 'percentage-swap' && (
-                <div className="bg-blue-100 p-4 rounded-xl border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] space-y-3">
-                  <div className="text-xs font-black uppercase text-blue-950">
-                    Trik Pembalikan Persentase:
-                  </div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <input
-                      type="number"
-                      value={sandboxPercent}
-                      onChange={e => setSandboxPercent(parseInt(e.target.value) || 0)}
-                      className="w-18 px-2 py-1.5 rounded-xl bg-white border-2 border-slate-900 font-mono font-black text-center text-sm"
-                    />
-                    <span className="text-xs font-black uppercase">% dari</span>
-                    <input
-                      type="number"
-                      value={sandboxOf}
-                      onChange={e => setSandboxOf(parseInt(e.target.value) || 0)}
-                      className="w-18 px-2 py-1.5 rounded-xl bg-white border-2 border-slate-900 font-mono font-black text-center text-sm"
-                    />
-                    <span className="font-black text-slate-900">=</span>
-                    <span className="text-xs font-black text-blue-950 uppercase">
-                      sama dengan {sandboxOf}% dari {sandboxPercent} =
-                    </span>
-                    <span className="font-mono font-black text-xl text-blue-950">
-                      {(sandboxPercent * sandboxOf) / 100}
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {/* General Test Button */}
-              <div className="pt-2">
-                <button
-                  onClick={onStartQuiz}
-                  className="w-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-black py-3.5 rounded-xl border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] text-xs sm:text-sm uppercase flex items-center justify-center gap-2 cursor-pointer active:translate-y-0.5"
-                >
-                  Uji Pemahaman di Quiz Anak Tangga
-                  <ArrowRight className="w-4 h-4 stroke-[3]" />
-                </button>
               </div>
-            </div>
+            )}
+
+            {selectedGuideId === 'quick-percentages' && (
+              <div className={`${isCoastal ? 'bg-[#E0EBF5] border-[#1E293B]' : 'bg-[#E9EDC9] border-[#283618]'} rounded-xl p-4 border-2 space-y-3`}>
+                <div className="flex items-center gap-2">
+                  <Lightbulb className={`w-4 h-4 ${isCoastal ? 'text-[#2563EB]' : 'text-[#588157]'}`} />
+                  <h4 className={`text-xs font-black ${isCoastal ? 'text-[#1E293B]' : 'text-[#283618]'} uppercase`}>
+                    Interactive Sandbox Sifat Komutatif:
+                  </h4>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap text-xs font-mono font-black">
+                  <input
+                    type="number"
+                    value={sandboxPercent}
+                    onChange={e => setSandboxPercent(parseInt(e.target.value) || 0)}
+                    className={`w-16 p-2 bg-white rounded-lg border-2 ${isCoastal ? 'border-[#1E293B]' : 'border-[#283618]'} text-center`}
+                  />
+                  <span>% dari</span>
+                  <select
+                    value={sandboxOf}
+                    onChange={e => setSandboxOf(parseInt(e.target.value))}
+                    className={`p-2 bg-white rounded-lg border-2 ${isCoastal ? 'border-[#1E293B]' : 'border-[#283618]'}`}
+                  >
+                    <option value={50}>50</option>
+                    <option value={25}>25</option>
+                    <option value={10}>10</option>
+                  </select>
+                  <span>=</span>
+                  <span className={`text-sm ${isCoastal ? 'text-[#2563EB] border-[#1E293B]' : 'text-[#709752] border-[#283618]'} bg-white px-3 py-2 rounded-lg border-2`}>
+                    {(sandboxPercent * sandboxOf) / 100}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

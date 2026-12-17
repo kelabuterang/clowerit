@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Flame, Sparkles, BookOpen, Gamepad2, Brain, CheckSquare, SpellCheck, PenTool, Search, Download } from 'lucide-react';
+import { Sparkles, BookOpen, Gamepad2, Brain, CheckSquare, SpellCheck, PenTool, Search, Download, Calculator, Percent, Compass, History } from 'lucide-react';
 import { useHabit } from '../context/HabitContext';
 import { CloverMascot } from './CloverMascot';
+import { ThemeSwitch } from './ThemeSwitch';
 
-export type MainTab = 'habit' | 'kata-baku' | 'sentence-drill' | 'minigames' | 'mental-math' | 'cleaner';
+export type MainTab = 'habit' | 'history' | 'kata-baku' | 'sinonim-antonim' | 'dictionary' | 'sentence-drill' | 'grammar-sr' | 'minigames' | 'mental-math' | 'perkalian' | 'pecahan' | 'geometri' | 'cleaner';
 
 interface NavbarProps {
   activeTab: MainTab;
@@ -11,12 +12,12 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
-  const { progress } = useHabit();
+  const { progress, theme } = useHabit();
+  const isCoastal = theme === 'coastal';
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstalled, setIsInstalled] = useState(false);
 
   useEffect(() => {
-    // Check if running in standalone mode (already installed)
     if (window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone) {
       setIsInstalled(true);
     }
@@ -39,7 +40,6 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
 
   const handleInstallClick = async () => {
     if (!deferredPrompt) {
-      // Guide user on iOS or unsupported browser
       alert('Untuk memasang Cloverait di HP:\n• Android Chrome: Klik menu titik 3 → "Tambahkan ke Layar Utama" / "Install App".\n• iPhone Safari: Klik tombol Share (ikon kotak panah ke atas) → "Add to Home Screen".');
       return;
     }
@@ -51,30 +51,30 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
   };
 
   return (
-    <header className="bg-white border-b-2 border-[#2D2319] sticky top-0 z-40">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="flex items-center justify-between h-16">
+    <header className={`${isCoastal ? 'bg-[#E8EEF3] border-[#1E293B]' : 'bg-[#FEFAE0] border-[#283618]'} border-b-2 sticky top-0 z-40 transition-colors duration-300`}>
+      <div className="max-w-6xl mx-auto px-3 sm:px-6">
+        <div className="flex items-center justify-between h-16 gap-2">
           {/* Left Brand & Nav Links */}
-          <div className="flex items-center gap-4 md:gap-6">
+          <div className="flex items-center gap-3 md:gap-5 min-w-0">
             {/* Bento Brand Logo */}
             <button
               onClick={() => setActiveTab('habit')}
-              className="flex items-center gap-2 group text-left cursor-pointer focus:outline-none"
+              className="flex items-center gap-2 group text-left cursor-pointer focus:outline-none shrink-0"
             >
-              <div className="bg-[#10B981] text-white px-3 py-1.5 rounded-xl font-mono font-black tracking-tight text-lg border-2 border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319] flex items-center gap-1.5 group-hover:translate-y-[-1px] transition-transform">
-                <span className="text-[#FEF3C7] text-base">🍀</span>
-                <span className="font-black uppercase tracking-tight text-sm sm:text-base text-[#2D2319]">Cloverait</span>
+              <div className={`${isCoastal ? 'bg-[#3B6D8C] border-[#1E293B]' : 'bg-[#709752] border-[#283618]'} text-white px-2.5 sm:px-3 py-1.5 rounded-xl font-mono font-black tracking-tight text-base sm:text-lg border-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.8)] flex items-center gap-1.5 group-hover:translate-y-[-1px] transition-all`}>
+                <span className="text-base">{isCoastal ? '🌊' : '🍀'}</span>
+                <span className="font-black uppercase tracking-tight text-xs sm:text-base text-white">Cloverait</span>
               </div>
             </button>
 
             {/* Navigation Menus in Bento pill style */}
-            <nav className="hidden md:flex items-center gap-1.5 text-xs font-black uppercase tracking-tight">
+            <nav className="hidden md:flex items-center gap-1 text-xs font-black uppercase tracking-tight">
               <button
                 onClick={() => setActiveTab('habit')}
-                className={`px-3 py-1.5 rounded-xl border-2 transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl border-2 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                   activeTab === 'habit'
-                    ? 'bg-[#F59E0B] text-[#2D2319] border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319]'
-                    : 'bg-stone-50 text-[#574332] border-transparent hover:border-stone-300'
+                    ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] border-[#1E293B] shadow-[2px_2px_0px_0px_#1E293B]' : 'bg-[#CCD5AE] text-[#283618] border-[#283618] shadow-[2px_2px_0px_0px_#283618]')
+                    : 'bg-white/80 text-slate-700 border-transparent hover:border-slate-300'
                 }`}
               >
                 <CheckSquare className="w-3.5 h-3.5" />
@@ -82,23 +82,59 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
               </button>
 
               <button
+                onClick={() => setActiveTab('history')}
+                className={`px-3 py-1.5 rounded-xl border-2 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                  activeTab === 'history'
+                    ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] border-[#1E293B] shadow-[2px_2px_0px_0px_#1E293B]' : 'bg-[#CCD5AE] text-[#283618] border-[#283618] shadow-[2px_2px_0px_0px_#283618]')
+                    : 'bg-white/80 text-slate-700 border-transparent hover:border-slate-300'
+                }`}
+              >
+                <History className="w-3.5 h-3.5" />
+                History
+              </button>
+
+              <button
                 onClick={() => setActiveTab('kata-baku')}
                 className={`px-3 py-1.5 rounded-xl border-2 transition-all flex items-center gap-1.5 cursor-pointer ${
                   activeTab === 'kata-baku'
-                    ? 'bg-[#F59E0B] text-[#2D2319] border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319]'
-                    : 'bg-stone-50 text-[#574332] border-transparent hover:border-stone-300'
+                    ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] border-[#1E293B] shadow-[2px_2px_0px_0px_#1E293B]' : 'bg-[#CCD5AE] text-[#283618] border-[#283618] shadow-[2px_2px_0px_0px_#283618]')
+                    : 'bg-white/80 text-slate-700 border-transparent hover:border-slate-300'
                 }`}
               >
                 <SpellCheck className="w-3.5 h-3.5" />
-                Kata Baku KBBI
+                Kata Baku
+              </button>
+
+              <button
+                onClick={() => setActiveTab('sinonim-antonim')}
+                className={`px-3 py-1.5 rounded-xl border-2 transition-all flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === 'sinonim-antonim'
+                    ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] border-[#1E293B] shadow-[2px_2px_0px_0px_#1E293B]' : 'bg-[#CCD5AE] text-[#283618] border-[#283618] shadow-[2px_2px_0px_0px_#283618]')
+                    : 'bg-white/80 text-slate-700 border-transparent hover:border-slate-300'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                Sinonim / Antonim
+              </button>
+
+              <button
+                onClick={() => setActiveTab('dictionary')}
+                className={`px-3 py-1.5 rounded-xl border-2 transition-all flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === 'dictionary'
+                    ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] border-[#1E293B] shadow-[2px_2px_0px_0px_#1E293B]' : 'bg-[#CCD5AE] text-[#283618] border-[#283618] shadow-[2px_2px_0px_0px_#2D2319]')
+                    : 'bg-white/80 text-slate-700 border-transparent hover:border-slate-300'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                Kamus & Vocab
               </button>
 
               <button
                 onClick={() => setActiveTab('sentence-drill')}
                 className={`px-3 py-1.5 rounded-xl border-2 transition-all flex items-center gap-1.5 cursor-pointer ${
                   activeTab === 'sentence-drill'
-                    ? 'bg-[#F59E0B] text-[#2D2319] border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319]'
-                    : 'bg-stone-50 text-[#574332] border-transparent hover:border-stone-300'
+                    ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] border-[#1E293B] shadow-[2px_2px_0px_0px_#1E293B]' : 'bg-[#CCD5AE] text-[#283618] border-[#283618] shadow-[2px_2px_0px_0px_#283618]')
+                    : 'bg-white/80 text-slate-700 border-transparent hover:border-slate-300'
                 }`}
               >
                 <PenTool className="w-3.5 h-3.5" />
@@ -106,11 +142,23 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
               </button>
 
               <button
+                onClick={() => setActiveTab('grammar-sr')}
+                className={`px-3 py-1.5 rounded-xl border-2 transition-all flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === 'grammar-sr'
+                    ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] border-[#1E293B] shadow-[2px_2px_0px_0px_#1E293B]' : 'bg-[#CCD5AE] text-[#283618] border-[#283618] shadow-[2px_2px_0px_0px_#283618]')
+                    : 'bg-white/80 text-slate-700 border-transparent hover:border-slate-300'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                Grammar SR
+              </button>
+
+              <button
                 onClick={() => setActiveTab('minigames')}
                 className={`px-3 py-1.5 rounded-xl border-2 transition-all flex items-center gap-1.5 cursor-pointer ${
                   activeTab === 'minigames'
-                    ? 'bg-[#F59E0B] text-[#2D2319] border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319]'
-                    : 'bg-stone-50 text-[#574332] border-transparent hover:border-stone-300'
+                    ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] border-[#1E293B] shadow-[2px_2px_0px_0px_#1E293B]' : 'bg-[#CCD5AE] text-[#283618] border-[#283618] shadow-[2px_2px_0px_0px_#283618]')
+                    : 'bg-white/80 text-slate-700 border-transparent hover:border-slate-300'
                 }`}
               >
                 <Gamepad2 className="w-3.5 h-3.5" />
@@ -121,119 +169,166 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
                 onClick={() => setActiveTab('mental-math')}
                 className={`px-3 py-1.5 rounded-xl border-2 transition-all flex items-center gap-1.5 cursor-pointer ${
                   activeTab === 'mental-math'
-                    ? 'bg-[#F59E0B] text-[#2D2319] border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319]'
-                    : 'bg-stone-50 text-[#574332] border-transparent hover:border-stone-300'
+                    ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] border-[#1E293B] shadow-[2px_2px_0px_0px_#1E293B]' : 'bg-[#CCD5AE] text-[#283618] border-[#283618] shadow-[2px_2px_0px_0px_#283618]')
+                    : 'bg-white/80 text-slate-700 border-transparent hover:border-slate-300'
                 }`}
               >
                 <Brain className="w-3.5 h-3.5" />
-                Materi Math
+                Math
+              </button>
+
+              <button
+                onClick={() => setActiveTab('perkalian')}
+                className={`px-3 py-1.5 rounded-xl border-2 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                  activeTab === 'perkalian'
+                    ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] border-[#1E293B] shadow-[2px_2px_0px_0px_#1E293B]' : 'bg-[#CCD5AE] text-[#283618] border-[#283618] shadow-[2px_2px_0px_0px_#283618]')
+                    : 'bg-white/80 text-slate-700 border-transparent hover:border-slate-300'
+                }`}
+              >
+                <Calculator className="w-3.5 h-3.5" />
+                Perkalian
+              </button>
+
+              <button
+                onClick={() => setActiveTab('pecahan')}
+                className={`px-3 py-1.5 rounded-xl border-2 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                  activeTab === 'pecahan'
+                    ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] border-[#1E293B] shadow-[2px_2px_0px_0px_#1E293B]' : 'bg-[#CCD5AE] text-[#283618] border-[#283618] shadow-[2px_2px_0px_0px_#283618]')
+                    : 'bg-white/80 text-slate-700 border-transparent hover:border-slate-300'
+                }`}
+              >
+                <Percent className="w-3.5 h-3.5" />
+                Pecahan & %
+              </button>
+
+              <button
+                onClick={() => setActiveTab('geometri')}
+                className={`px-3 py-1.5 rounded-xl border-2 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                  activeTab === 'geometri'
+                    ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] border-[#1E293B] shadow-[2px_2px_0px_0px_#1E293B]' : 'bg-[#CCD5AE] text-[#283618] border-[#283618] shadow-[2px_2px_0px_0px_#283618]')
+                    : 'bg-white/80 text-slate-700 border-transparent hover:border-slate-300'
+                }`}
+              >
+                <Compass className="w-3.5 h-3.5" />
+                Geometri
               </button>
 
               <button
                 onClick={() => setActiveTab('cleaner')}
                 className={`px-3 py-1.5 rounded-xl border-2 transition-all flex items-center gap-1.5 cursor-pointer ${
                   activeTab === 'cleaner'
-                    ? 'bg-[#F59E0B] text-[#2D2319] border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319]'
-                    : 'bg-stone-50 text-[#574332] border-transparent hover:border-stone-300'
+                    ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] border-[#1E293B] shadow-[2px_2px_0px_0px_#1E293B]' : 'bg-[#CCD5AE] text-[#283618] border-[#283618] shadow-[2px_2px_0px_0px_#283618]')
+                    : 'bg-white/80 text-slate-700 border-transparent hover:border-slate-300'
                 }`}
               >
                 <Search className="w-3.5 h-3.5" />
-                Bersihkan & KEM
+                Impor
               </button>
             </nav>
           </div>
 
-          {/* Right Indicators: Streak & Install Button & Clover Avatar */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Install PWA Button (Icon Only) */}
+          {/* Right Status, Theme Switch & PWA Install Button */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {/* Theme Toggle Button Switch */}
+            <ThemeSwitch compact={false} showLabel={false} />
+
+            {/* Install PWA Button */}
             {!isInstalled && (
               <button
                 onClick={handleInstallClick}
-                title="Pasang Cloverait di Layar Utama HP / Desktop"
-                aria-label="Pasang Aplikasi Cloverait"
-                className="bg-[#ECFDF5] hover:bg-[#D1FAE5] text-[#065F46] border-2 border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319] w-9 h-9 rounded-full sm:rounded-xl flex items-center justify-center cursor-pointer active:translate-y-[1px] transition-all"
+                className="hidden sm:flex items-center gap-1.5 bg-white hover:bg-slate-50 text-[#1E293B] px-3 py-1.5 rounded-xl border-2 border-[#1E293B] shadow-[2px_2px_0px_0px_#1E293B] text-xs font-black uppercase cursor-pointer active:translate-y-0.5 transition-all"
+                title="Pasang aplikasi di HP / Desktop"
               >
-                <Download className="w-4 h-4 text-[#047857]" />
+                <Download className="w-3.5 h-3.5" />
+                <span>Pasang</span>
               </button>
             )}
-
-            {/* Streak Badge */}
-            <div className="bg-[#FEF3C7] px-3 py-1.5 border-2 border-[#2D2319] rounded-full shadow-[2px_2px_0px_0px_#2D2319] flex items-center gap-1.5 text-xs font-black text-[#2D2319]">
-              <span className="text-orange-500">🔥</span>
-              <span>{progress.streak} Hari</span>
-            </div>
-
-            {/* Clover Mascot Avatar */}
-            <div className="flex items-center justify-center w-9 h-9 rounded-full bg-[#ECFDF5] border-2 border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319] text-base">
-              🍀
-            </div>
           </div>
         </div>
 
-        {/* Mobile Submenu bar */}
-        <div className="flex md:hidden overflow-x-auto gap-2 pb-2.5 pt-1 scrollbar-none text-xs font-black uppercase tracking-tight">
+        {/* Mobile Bottom Sub-nav Bar */}
+        <div className="md:hidden flex items-center justify-between gap-1 py-2 border-t border-slate-300/40 overflow-x-auto text-[11px] font-black uppercase scrollbar-none">
           <button
             onClick={() => setActiveTab('habit')}
-            className={`px-3 py-1 rounded-lg border-2 shrink-0 ${
-              activeTab === 'habit'
-                ? 'bg-[#F59E0B] text-[#2D2319] border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319]'
-                : 'bg-stone-100 text-[#574332] border-transparent'
-            }`}
+            className={`px-2.5 py-1 rounded-lg shrink-0 whitespace-nowrap ${activeTab === 'habit' ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] font-black border border-[#1E293B]' : 'bg-[#CCD5AE] text-[#283618] font-black border border-[#283618]') : 'text-slate-600'}`}
           >
             Habit
           </button>
           <button
-            onClick={() => setActiveTab('kata-baku')}
-            className={`px-3 py-1 rounded-lg border-2 shrink-0 ${
-              activeTab === 'kata-baku'
-                ? 'bg-[#F59E0B] text-[#2D2319] border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319]'
-                : 'bg-stone-100 text-[#574332] border-transparent'
-            }`}
+            onClick={() => setActiveTab('history')}
+            className={`px-2.5 py-1 rounded-lg shrink-0 whitespace-nowrap ${activeTab === 'history' ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] font-black border border-[#1E293B]' : 'bg-[#CCD5AE] text-[#283618] font-black border border-[#283618]') : 'text-slate-600'}`}
           >
-            Kata Baku
+            History
+          </button>
+          <button
+            onClick={() => setActiveTab('kata-baku')}
+            className={`px-2.5 py-1 rounded-lg shrink-0 ${activeTab === 'kata-baku' ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] font-black border border-[#1E293B]' : 'bg-[#CCD5AE] text-[#283618] font-black border border-[#283618]') : 'text-slate-600'}`}
+          >
+            Baku
+          </button>
+          <button
+            onClick={() => setActiveTab('sinonim-antonim')}
+            className={`px-2.5 py-1 rounded-lg shrink-0 ${activeTab === 'sinonim-antonim' ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] font-black border border-[#1E293B]' : 'bg-[#CCD5AE] text-[#283618] font-black border border-[#283618]') : 'text-slate-600'}`}
+          >
+            Sinonim
+          </button>
+          <button
+            onClick={() => setActiveTab('dictionary')}
+            className={`px-2.5 py-1 rounded-lg shrink-0 ${activeTab === 'dictionary' ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] font-black border border-[#1E293B]' : 'bg-[#CCD5AE] text-[#283618] font-black border border-[#283618]') : 'text-slate-600'}`}
+          >
+            Kamus
           </button>
           <button
             onClick={() => setActiveTab('sentence-drill')}
-            className={`px-3 py-1 rounded-lg border-2 shrink-0 ${
-              activeTab === 'sentence-drill'
-                ? 'bg-[#F59E0B] text-[#2D2319] border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319]'
-                : 'bg-stone-100 text-[#574332] border-transparent'
-            }`}
+            className={`px-2.5 py-1 rounded-lg shrink-0 ${activeTab === 'sentence-drill' ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] font-black border border-[#1E293B]' : 'bg-[#CCD5AE] text-[#283618] font-black border border-[#283618]') : 'text-slate-600'}`}
           >
-            Latihan Kalimat
+            Kalimat
+          </button>
+          <button
+            onClick={() => setActiveTab('grammar-sr')}
+            className={`px-2.5 py-1 rounded-lg shrink-0 ${activeTab === 'grammar-sr' ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] font-black border border-[#1E293B]' : 'bg-[#CCD5AE] text-[#283618] font-black border border-[#283618]') : 'text-slate-600'}`}
+          >
+            Grammar
           </button>
           <button
             onClick={() => setActiveTab('minigames')}
-            className={`px-3 py-1 rounded-lg border-2 shrink-0 ${
-              activeTab === 'minigames'
-                ? 'bg-[#F59E0B] text-[#2D2319] border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319]'
-                : 'bg-stone-100 text-[#574332] border-transparent'
-            }`}
+            className={`px-2.5 py-1 rounded-lg shrink-0 ${activeTab === 'minigames' ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] font-black border border-[#1E293B]' : 'bg-[#CCD5AE] text-[#283618] font-black border border-[#283618]') : 'text-slate-600'}`}
           >
             Cerpen
           </button>
           <button
             onClick={() => setActiveTab('mental-math')}
-            className={`px-3 py-1 rounded-lg border-2 shrink-0 ${
-              activeTab === 'mental-math'
-                ? 'bg-[#F59E0B] text-[#2D2319] border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319]'
-                : 'bg-stone-100 text-[#574332] border-transparent'
-            }`}
+            className={`px-2.5 py-1 rounded-lg shrink-0 ${activeTab === 'mental-math' ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] font-black border border-[#1E293B]' : 'bg-[#CCD5AE] text-[#283618] font-black border border-[#283618]') : 'text-slate-600'}`}
           >
-            Mental Math
+            Math
+          </button>
+          <button
+            onClick={() => setActiveTab('perkalian')}
+            className={`px-2.5 py-1 rounded-lg shrink-0 whitespace-nowrap ${activeTab === 'perkalian' ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] font-black border border-[#1E293B]' : 'bg-[#CCD5AE] text-[#283618] font-black border border-[#283618]') : 'text-slate-600'}`}
+          >
+            Perkalian
+          </button>
+          <button
+            onClick={() => setActiveTab('pecahan')}
+            className={`px-2.5 py-1 rounded-lg shrink-0 whitespace-nowrap ${activeTab === 'pecahan' ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] font-black border border-[#1E293B]' : 'bg-[#CCD5AE] text-[#283618] font-black border border-[#283618]') : 'text-slate-600'}`}
+          >
+            Pecahan & %
+          </button>
+          <button
+            onClick={() => setActiveTab('geometri')}
+            className={`px-2.5 py-1 rounded-lg shrink-0 whitespace-nowrap ${activeTab === 'geometri' ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] font-black border border-[#1E293B]' : 'bg-[#CCD5AE] text-[#283618] font-black border border-[#283618]') : 'text-slate-600'}`}
+          >
+            Geometri
           </button>
           <button
             onClick={() => setActiveTab('cleaner')}
-            className={`px-3 py-1 rounded-lg border-2 shrink-0 ${
-              activeTab === 'cleaner'
-                ? 'bg-[#F59E0B] text-[#2D2319] border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319]'
-                : 'bg-stone-100 text-[#574332] border-transparent'
-            }`}
+            className={`px-2.5 py-1 rounded-lg shrink-0 ${activeTab === 'cleaner' ? (isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F] font-black border border-[#1E293B]' : 'bg-[#CCD5AE] text-[#283618] font-black border border-[#283618]') : 'text-slate-600'}`}
           >
-            Bersihkan & KEM
+            Impor
           </button>
         </div>
       </div>
     </header>
   );
 };
+

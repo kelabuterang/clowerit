@@ -1,22 +1,146 @@
-import React, { useState, useEffect } from 'react';
-import { Play, Check, ArrowLeft, ArrowRight, Clock, BookOpen, Sparkles, CheckCircle2, XCircle, Volume2, Globe, Download, Upload, Trash2 } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Play, Check, ArrowLeft, ArrowRight, Clock, BookOpen, Sparkles, CheckCircle2, XCircle, Volume2, Globe, Download, Upload, Trash2, Search, Bookmark, BookmarkCheck, ExternalLink, HelpCircle, Layers, X, Eye } from 'lucide-react';
 import { ENGLISH_ARTICLES, getDailyEnglishArticles } from '../data/englishArticles';
-import { EnglishArticle } from '../types';
+import { DICTIONARY_ENTRIES } from '../data/dictionaryData';
+import { EnglishArticle, DictionaryEntry, MyVocabItem, VocabItem } from '../types';
+import {
+  tokenizeParagraphForReading,
+  getArticleTitleTranslation,
+  getArticleParagraphTranslations,
+  TextSegment
+} from '../utils/articleTranslationHelper';
 import { useHabit } from '../context/HabitContext';
 import { ExportModal } from './ExportModal';
 import { ImportArticleModal } from './ImportArticleModal';
 
+const MY_VOCAB_STORAGE_KEY = 'cloverait_my_vocab_list';
+
 interface Props {
   onBack: () => void;
+  onNavigateToDictionary?: () => void;
 }
 
 type Step = 'select' | 'vocab-preview' | 'reading' | 'quiz' | 'result';
 
-export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
-  const { recordSession, dailyEnglishProgress, recordArticleStep, allEnglishArticles, customEnglishArticles, deleteCustomArticle } = useHabit();
+export const EnglishArticleReader: React.FC<Props> = ({ onBack, onNavigateToDictionary }) => {
+  const { recordSession, dailyEnglishProgress, recordArticleStep, allEnglishArticles, customEnglishArticles, deleteCustomArticle, theme } = useHabit();
+  const isCoastal = theme === 'coastal';
   const [viewMode, setViewMode] = useState<'daily' | 'custom' | 'all'>('daily');
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
+
+  // Dictionary Integration State
+  const [myVocab, setMyVocab] = useState<Record<string, MyVocabItem>>(() => {
+    try {
+      const saved = localStorage.getItem(MY_VOCAB_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const [activeDictEntry, setActiveDictEntry] = useState<DictionaryEntry | null>(null);
+  const [activeCustomVocab, setActiveCustomVocab] = useState<VocabItem | null>(null);
+  const [isDictModalOpen, setIsDictModalOpen] = useState(false);
+  const [vocabSearchTerm, setVocabSearchTerm] = useState('');
+  const [isQuickLookupOpen, setIsQuickLookupOpen] = useState(false);
+  const [quickLookupQuery, setQuickLookupQuery] = useState('');
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  // Sync myVocab with localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(MY_VOCAB_STORAGE_KEY, JSON.stringify(myVocab));
+    } catch (e) {
+      console.error(e);
+    }
+  }, [myVocab]);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => {
+      setToastMsg(null);
+    }, 2800);
+  };
+
+  const findDictMatch = (rawWord: string): DictionaryEntry | undefined => {
+    if (!rawWord) return undefined;
+    const clean = rawWord.toLowerCase().replace(/[^a-z0-9]/g, '').trim();
+    return DICTIONARY_ENTRIES.find(d => {
+      const dClean = d.word.toLowerCase().replace(/[^a-z0-9]/g, '').trim();
+      return dClean === clean || clean === dClean;
+    }) || DICTIONARY_ENTRIES.find(d => {
+      const dClean = d.word.toLowerCase().replace(/[^a-z0-9]/g, '').trim();
+      return clean.startsWith(dClean) || dClean.startsWith(clean);
+    });
+  };
+
+  const isWordSavedInMyVocab = (word: string): boolean => {
+    const match = findDictMatch(word);
+    const key = match ? match.id : `custom-vocab-${word.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
+    return !!myVocab[key];
+  };
+
+  const handleToggleMyVocab = (word: string, customItem?: VocabItem) => {
+    const match = findDictMatch(word);
+    const key = match ? match.id : `custom-vocab-${word.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
+    
+    setMyVocab(prev => {
+      const copy = { ...prev };
+      if (copy[key]) {
+        delete copy[key];
+        showToast(`Kata "${word}" dihapus dari My Vocab.`);
+      } else {
+        copy[key] = {
+          wordId: key,
+          word: match ? match.word : word,
+          addedAt: new Date().toISOString(),
+          mastered: false,
+          notes: customItem ? `${customItem.partOfSpeech || ''}: ${customItem.indonesianMeaning || customItem.definitionId || ''}` : undefined
+        };
+        showToast(`⭐ Kata "${match ? match.word : word}" disimpan ke My Vocab!`);
+      }
+      return copy;
+    });
+  };
+
+  const handleOpenWordInDict = (word: string, fallbackItem?: VocabItem) => {
+    const match = findDictMatch(word);
+    if (match) {
+      setActiveDictEntry(match);
+      setActiveCustomVocab(null);
+    } else if (fallbackItem) {
+      setActiveDictEntry(null);
+      setActiveCustomVocab(fallbackItem);
+    } else {
+      setActiveDictEntry(null);
+      setActiveCustomVocab({
+        word,
+        definition: 'Kata belum ada di database offline Oxford. Buka tab Kamus untuk mencari entri terkait.',
+        indonesianMeaning: 'Kata baru dalam bacaan'
+      });
+    }
+    setIsDictModalOpen(true);
+  };
+
+  const searchedDictResults = useMemo(() => {
+    if (!vocabSearchTerm.trim()) return [];
+    const query = vocabSearchTerm.toLowerCase().trim();
+    return DICTIONARY_ENTRIES.filter(d => 
+      d.word.toLowerCase().includes(query) ||
+      d.indonesianTranslation.toLowerCase().includes(query) ||
+      d.synonyms.some(s => s.toLowerCase().includes(query))
+    ).slice(0, 6);
+  }, [vocabSearchTerm]);
+
+  const quickLookupResults = useMemo(() => {
+    if (!quickLookupQuery.trim()) return [];
+    const query = quickLookupQuery.toLowerCase().trim();
+    return DICTIONARY_ENTRIES.filter(d => 
+      d.word.toLowerCase().includes(query) ||
+      d.indonesianTranslation.toLowerCase().includes(query)
+    ).slice(0, 5);
+  }, [quickLookupQuery]);
 
   const todayStr = new Date().toISOString().split('T')[0];
   const dailyArticles = getDailyEnglishArticles(todayStr);
@@ -41,6 +165,56 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
   const [vocabAnswers, setVocabAnswers] = useState<{ [key: string]: boolean | null }>({});
   const [comprehensionAnswers, setComprehensionAnswers] = useState<{ [key: string]: number | null }>({});
   const [submittedQuiz, setSubmittedQuiz] = useState(false);
+
+  // Interactive Translation & Reading Display State
+  const [activeTooltipSegment, setActiveTooltipSegment] = useState<TextSegment | null>(null);
+  const [tooltipPosition, setTooltipPosition] = useState<{ x: number; y: number } | null>(null);
+  const [isColorCodingEnabled, setIsColorCodingEnabled] = useState<boolean>(true);
+  const [showParagraphTranslations, setShowParagraphTranslations] = useState<boolean>(false);
+
+  // Memoized tokenized segments and translations for current article
+  const paragraphSegments = useMemo(() => {
+    if (!selectedArticle || !selectedArticle.content) return [];
+    return selectedArticle.content.map(par => tokenizeParagraphForReading(par, selectedArticle));
+  }, [selectedArticle]);
+
+  const titleTranslation = useMemo(() => {
+    if (!selectedArticle) return '';
+    return getArticleTitleTranslation(selectedArticle);
+  }, [selectedArticle]);
+
+  const paragraphTranslations = useMemo(() => {
+    if (!selectedArticle) return [];
+    return getArticleParagraphTranslations(selectedArticle);
+  }, [selectedArticle]);
+
+  // Handle segment click to open translation popover
+  const handleSegmentClick = (seg: TextSegment, e: React.MouseEvent<HTMLElement>) => {
+    if (!seg.isClickable) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    setActiveTooltipSegment(seg);
+
+    const viewportWidth = window.innerWidth;
+    const centerX = rect.left + rect.width / 2;
+    const clampedX = Math.min(Math.max(centerX, 150), viewportWidth - 150);
+
+    setTooltipPosition({
+      x: clampedX,
+      y: rect.top - 10
+    });
+  };
+
+  // Close tooltip on window scroll
+  useEffect(() => {
+    const handleScroll = () => {
+      if (activeTooltipSegment) {
+        setActiveTooltipSegment(null);
+        setTooltipPosition(null);
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [activeTooltipSegment]);
 
   // Audio Pronunciation helper using SpeechSynthesis
   const speakWord = (word: string) => {
@@ -169,6 +343,227 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
     setSubmittedQuiz(false);
   };
 
+  const renderDictionaryModal = () => {
+    if (!isDictModalOpen || (!activeDictEntry && !activeCustomVocab)) return null;
+
+    const entry = activeDictEntry;
+    const custom = activeCustomVocab;
+    const currentWord = entry ? entry.word : custom?.word || '';
+    const isSaved = isWordSavedInMyVocab(currentWord);
+
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150">
+        <div 
+          className="bg-[#FFFDF9] border-3 border-slate-900 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] my-8 space-y-6 max-h-[90vh] overflow-y-auto text-slate-900"
+          onClick={e => e.stopPropagation()}
+        >
+          {/* Header */}
+          <div className="flex items-start justify-between gap-4 border-b-2 border-slate-900 pb-4">
+            <div>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                {entry && (
+                  <span className="text-xs font-black uppercase px-2.5 py-0.5 rounded-lg bg-amber-300 text-slate-950 border border-slate-900 shadow-xs">
+                    Level {entry.level} • {entry.partOfSpeech}
+                  </span>
+                )}
+                {custom && (
+                  <span className={`text-xs font-black uppercase px-2.5 py-0.5 rounded-lg border border-slate-900 ${
+                    isCoastal ? 'bg-[#DDE7F0] text-[#1E3A5F]' : 'bg-[#E9EDC9] text-[#283618]'
+                  }`}>
+                    {custom.partOfSpeech || 'Vocabulary'}
+                  </span>
+                )}
+                <span className="text-xs font-mono font-bold text-slate-500">
+                  {entry ? entry.phonetic : custom?.phonetic || ''}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-3 mt-1.5 flex-wrap">
+                <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 capitalize">
+                  {currentWord}
+                </h2>
+                <button
+                  onClick={() => speakWord(currentWord)}
+                  title="Dengarkan pengucapan US Audio"
+                  className="p-2 rounded-xl bg-amber-100 hover:bg-amber-200 border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] text-slate-900 active:scale-95 transition-transform cursor-pointer"
+                >
+                  <Volume2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setIsDictModalOpen(false)}
+              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] text-slate-900 cursor-pointer active:translate-y-0.5"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Indonesian Meaning Highlight */}
+          <div className="bg-amber-100/80 border-2 border-slate-900 rounded-2xl p-4 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] space-y-1">
+            <div className="text-[10px] font-black uppercase tracking-wider text-amber-900">
+              Terjemahan Bahasa Indonesia:
+            </div>
+            <div className="text-base sm:text-lg font-black text-slate-950">
+              🇮🇩 {entry ? entry.indonesianTranslation : custom?.indonesianMeaning || custom?.definitionId}
+            </div>
+          </div>
+
+          {/* Definitions */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-black uppercase tracking-wider text-slate-700">
+              Definisi Lengkap:
+            </h4>
+            <div className="bg-white border-2 border-slate-900 rounded-2xl p-4 space-y-2.5 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+              <div>
+                <span className="text-[11px] font-bold uppercase text-slate-500 block">Bahasa Indonesia:</span>
+                <p className="text-xs sm:text-sm font-semibold text-slate-900">
+                  {entry ? entry.detailedDefinition.indonesian : custom?.indonesianMeaning || custom?.definitionId}
+                </p>
+              </div>
+              <div className="pt-2 border-t border-slate-100">
+                <span className="text-[11px] font-bold uppercase text-slate-500 block">English Definition:</span>
+                <p className="text-xs sm:text-sm font-semibold text-slate-700 italic">
+                  "{entry ? entry.detailedDefinition.english : custom?.definition}"
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Synonyms & Antonyms */}
+          {entry && (entry.synonyms.length > 0 || entry.antonyms.length > 0) && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {entry.synonyms.length > 0 && (
+                <div className="bg-[#FEF9C3] border-2 border-slate-900 rounded-2xl p-3.5 space-y-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+                  <div className="text-[10px] font-black uppercase text-amber-900">
+                    Sinonim (Kata Serupa):
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {entry.synonyms.map((syn, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => handleOpenWordInDict(syn, undefined)}
+                        className="text-xs font-bold px-2.5 py-1 bg-white hover:bg-amber-100 rounded-lg border border-slate-900 shadow-xs cursor-pointer active:scale-95"
+                      >
+                        {syn}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {entry.antonyms.length > 0 && (
+                <div className={`border-2 border-slate-900 rounded-2xl p-3.5 space-y-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] ${
+                  isCoastal ? 'bg-[#E2E8F0]' : 'bg-[#FAEDCD]'
+                }`}>
+                  <div className={`text-[10px] font-black uppercase ${
+                    isCoastal ? 'text-slate-800' : 'text-[#574332]'
+                  }`}>
+                    Antonim (Lawan Kata):
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {entry.antonyms.map((ant, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => handleOpenWordInDict(ant, undefined)}
+                        className={`text-xs font-bold px-2.5 py-1 bg-white rounded-lg border border-slate-900 shadow-xs cursor-pointer active:scale-95 ${
+                          isCoastal ? 'hover:bg-[#DDE7F0]' : 'hover:bg-[#E9EDC9]'
+                        }`}
+                      >
+                        {ant}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Similar Words / Family */}
+          {entry && entry.similarWords && entry.similarWords.length > 0 && (
+            <div className="space-y-1.5">
+              <span className="text-[11px] font-black uppercase text-slate-500">Kata Terkait / Word Family:</span>
+              <div className="flex flex-wrap gap-1.5">
+                {entry.similarWords.map((sim, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => handleOpenWordInDict(sim, undefined)}
+                    className="text-xs font-bold px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-900 shadow-xs cursor-pointer"
+                  >
+                    {sim}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Sentence & Context Paragraph */}
+          {entry && (
+            <div className="bg-white border-2 border-slate-900 rounded-2xl p-4 space-y-3 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
+              <div>
+                <div className="text-[10px] font-black uppercase text-slate-500">Contoh Kalimat:</div>
+                <p className="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">
+                  "{entry.exampleSentence.english}"
+                </p>
+                <p className="text-xs text-slate-600 italic mt-0.5">
+                  🇮🇩 {entry.exampleSentence.indonesian}
+                </p>
+              </div>
+
+              {entry.exampleParagraph && (
+                <div className="pt-2 border-t border-slate-200">
+                  <div className="text-[10px] font-black uppercase text-slate-500">Konteks Paragraf Nyata:</div>
+                  <p className="text-xs font-serif leading-relaxed text-slate-800 mt-1">
+                    "{entry.exampleParagraph.english}"
+                  </p>
+                  <p className="text-[11px] text-slate-600 italic mt-1 bg-slate-50 p-2 rounded-lg border border-slate-200">
+                    🇮🇩 {entry.exampleParagraph.indonesian}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Action Row */}
+          <div className="pt-2 border-t-2 border-slate-900 flex items-center justify-between flex-wrap gap-3">
+            <button
+              onClick={() => handleToggleMyVocab(currentWord, custom || undefined)}
+              className={`px-4 py-2.5 rounded-xl border-2 border-slate-900 font-black text-xs uppercase shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] flex items-center gap-2 cursor-pointer transition-all active:translate-y-0.5 ${
+                isSaved ? 'bg-amber-400 text-slate-950' : 'bg-white hover:bg-amber-50 text-slate-900'
+              }`}
+            >
+              {isSaved ? <BookmarkCheck className="w-4 h-4 fill-slate-950" /> : <Bookmark className="w-4 h-4" />}
+              {isSaved ? 'Tersimpan di My Vocab' : 'Simpan ke My Vocab'}
+            </button>
+
+            <div className="flex items-center gap-2">
+              {onNavigateToDictionary && (
+                <button
+                  onClick={() => {
+                    setIsDictModalOpen(false);
+                    onNavigateToDictionary();
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-amber-200 hover:bg-amber-300 border-2 border-slate-900 font-black text-xs uppercase text-slate-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] flex items-center gap-1.5 cursor-pointer"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Buka di Tab Kamus
+                </button>
+              )}
+
+              <button
+                onClick={() => setIsDictModalOpen(false)}
+                className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs uppercase border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] cursor-pointer"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   // STEP 1: SELECT ENGLISH ARTICLE
   if (step === 'select') {
     return (
@@ -189,9 +584,9 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
             <button
               type="button"
               onClick={() => setIsImportOpen(true)}
-              className="flex items-center gap-1.5 text-xs font-black uppercase bg-[#ECFDF5] hover:bg-emerald-100 text-[#047857] px-3.5 py-2 rounded-xl border-2 border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319] cursor-pointer"
+              className={`flex items-center gap-1.5 text-xs font-black uppercase ${isCoastal ? 'bg-[#D0E1F0] hover:bg-[#BFDBFE] text-[#1E40AF]' : 'bg-[#ECFDF5] hover:bg-emerald-100 text-[#047857]'} px-3.5 py-2 rounded-xl border-2 ${isCoastal ? 'border-[#1E293B] shadow-[2px_2px_0px_0px_#1E293B]' : 'border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319]'} cursor-pointer transition-all`}
             >
-              <Upload className="w-3.5 h-3.5" /> Impor PDF / Naskah
+              <Upload className="w-3.5 h-3.5" /> Impor Link / Naskah
             </button>
 
             <button
@@ -202,18 +597,26 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
               <Download className="w-3.5 h-3.5" /> Eksport PDF / Link
             </button>
 
-            <span className="text-xs font-black uppercase bg-rose-100 text-rose-900 px-3.5 py-2 rounded-xl border-2 border-[#2D2319] shadow-[2px_2px_0px_0px_#2D2319]">
+            <span className={`text-xs font-black uppercase px-3.5 py-2 rounded-xl border-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.8)] ${
+              isCoastal
+                ? 'bg-[#DDE7F0] text-[#1E3A5F] border-[#1E293B]'
+                : 'bg-[#E9EDC9] text-[#283618] border-[#2D2319]'
+            }`}>
               Progres: {dailyEnglishProgress.completedCount} / 5 Selesai
             </span>
           </div>
         </div>
 
         {/* Bento Header */}
-        <div className="bg-white rounded-2xl p-6 border-2 border-[#2D2319] shadow-[4px_4px_0px_0px_#2D2319] space-y-3">
+        <div className={`bg-white rounded-2xl p-6 border-2 space-y-3 ${
+          isCoastal ? 'border-slate-700 shadow-[4px_4px_0px_0px_rgba(51,65,85,1)]' : 'border-[#2D2319] shadow-[4px_4px_0px_0px_#2D2319]'
+        }`}>
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div>
-              <div className="text-xs font-black text-rose-600 uppercase tracking-wider flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 fill-rose-400" /> Habit Ranting Kata (5 English Articles Berlanjut)
+              <div className={`text-xs font-black uppercase tracking-wider flex items-center gap-1 ${
+                isCoastal ? 'text-[#3A6B88]' : 'text-[#709752]'
+              }`}>
+                <Sparkles className={`w-3.5 h-3.5 ${isCoastal ? 'fill-[#3A6B88]' : 'fill-[#709752]'}`} /> Habit Ranting Kata (5 English Articles Berlanjut)
               </div>
               <h2 className="text-2xl sm:text-3xl font-black text-[#2D2319] uppercase tracking-tight">
                 English Reading & Vocabulary Booster
@@ -221,14 +624,16 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
             </div>
 
             {/* View Mode Tabs */}
-            <div className="flex items-center bg-[#FDFBF7] p-1 rounded-xl border-2 border-[#2D2319] gap-1 flex-wrap">
+            <div className={`flex items-center p-1 rounded-xl border-2 gap-1 flex-wrap ${
+              isCoastal ? 'bg-[#F1F5F9] border-slate-700' : 'bg-[#FDFBF7] border-[#2D2319]'
+            }`}>
               <button
                 type="button"
                 onClick={() => setViewMode('daily')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase transition-all cursor-pointer ${
                   viewMode === 'daily'
-                    ? 'bg-rose-500 text-white shadow-xs'
-                    : 'text-[#574332] hover:text-[#2D2319]'
+                    ? isCoastal ? 'bg-[#3A6B88] text-white shadow-xs' : 'bg-[#709752] text-white shadow-xs'
+                    : isCoastal ? 'text-slate-600 hover:text-slate-900' : 'text-[#574332] hover:text-[#2D2319]'
                 }`}
               >
                 Daily 5-Pack (5/5)
@@ -238,12 +643,16 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
                 onClick={() => setViewMode('custom')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase transition-all cursor-pointer flex items-center gap-1 ${
                   viewMode === 'custom'
-                    ? 'bg-rose-500 text-white shadow-xs'
-                    : 'text-[#574332] hover:text-[#2D2319]'
+                    ? isCoastal ? 'bg-[#3A6B88] text-white shadow-xs' : 'bg-[#709752] text-white shadow-xs'
+                    : isCoastal ? 'text-slate-600 hover:text-slate-900' : 'text-[#574332] hover:text-[#2D2319]'
                 }`}
               >
                 <span>🍀 My Imports</span>
-                <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${viewMode === 'custom' ? 'bg-white text-rose-800' : 'bg-rose-100 text-rose-800'}`}>
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+                  viewMode === 'custom'
+                    ? 'bg-white ' + (isCoastal ? 'text-[#3A6B88]' : 'text-[#709752]')
+                    : (isCoastal ? 'bg-[#DDE7F0] text-[#1E3A5F]' : 'bg-[#E9EDC9] text-[#283618]')
+                }`}>
                   {customEnglishArticles.length}
                 </span>
               </button>
@@ -252,8 +661,8 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
                 onClick={() => setViewMode('all')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase transition-all cursor-pointer ${
                   viewMode === 'all'
-                    ? 'bg-rose-500 text-white shadow-xs'
-                    : 'text-[#574332] hover:text-[#2D2319]'
+                    ? isCoastal ? 'bg-[#3A6B88] text-white shadow-xs' : 'bg-[#709752] text-white shadow-xs'
+                    : isCoastal ? 'text-slate-600 hover:text-slate-900' : 'text-[#574332] hover:text-[#2D2319]'
                 }`}
               >
                 All ({allEnglishArticles.length})
@@ -264,12 +673,18 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
           {/* Progress Bar */}
           <div className="space-y-1.5 pt-2">
             <div className="flex items-center justify-between text-xs font-black">
-              <span className="text-[#574332]">Daily Target: 5 English Articles per Day</span>
-              <span className="text-rose-700">{dailyEnglishProgress.completedCount} of 5 Completed ({Math.min(100, Math.round((dailyEnglishProgress.completedCount / 5) * 100))}%)</span>
+              <span className={isCoastal ? 'text-slate-600' : 'text-[#574332]'}>Daily Target: 5 English Articles per Day</span>
+              <span className={isCoastal ? 'text-[#3A6B88]' : 'text-[#709752]'}>
+                {dailyEnglishProgress.completedCount} of 5 Completed ({Math.min(100, Math.round((dailyEnglishProgress.completedCount / 5) * 100))}%)
+              </span>
             </div>
-            <div className="w-full bg-[#FDFBF7] h-3 rounded-full border-2 border-[#2D2319] overflow-hidden p-0.5">
+            <div className={`w-full h-3 rounded-full border-2 overflow-hidden p-0.5 ${
+              isCoastal ? 'bg-[#F1F5F9] border-slate-700' : 'bg-[#FDFBF7] border-[#2D2319]'
+            }`}>
               <div
-                className="bg-rose-500 h-full transition-all duration-500"
+                className={`h-full transition-all duration-500 rounded-full ${
+                  isCoastal ? 'bg-[#3A6B88]' : 'bg-[#709752]'
+                }`}
                 style={{ width: `${Math.min(100, (dailyEnglishProgress.completedCount / 5) * 100)}%` }}
               />
             </div>
@@ -279,7 +694,11 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
         {/* Empty State for Custom Articles */}
         {viewMode === 'custom' && customEnglishArticles.length === 0 ? (
           <div className="bg-white rounded-2xl p-10 border-2 border-[#2D2319] shadow-[4px_4px_0px_0px_#2D2319] text-center space-y-4 max-w-lg mx-auto">
-            <div className="w-16 h-16 bg-rose-50 border-2 border-[#2D2319] rounded-2xl flex items-center justify-center mx-auto shadow-[3px_3px_0px_0px_#2D2319] text-2xl">
+            <div className={`w-16 h-16 border-2 rounded-2xl flex items-center justify-center mx-auto text-2xl ${
+              isCoastal
+                ? 'bg-[#EBF1F5] border-slate-700 shadow-[3px_3px_0px_0px_rgba(51,65,85,1)]'
+                : 'bg-[#E9EDC9] border-[#2D2319] shadow-[3px_3px_0px_0px_#2D2319]'
+            }`}>
               📖
             </div>
             <div className="space-y-1.5">
@@ -290,7 +709,11 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
             </div>
             <button
               onClick={() => setIsImportOpen(true)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black text-xs uppercase tracking-wider border-2 border-[#2D2319] shadow-[3px_3px_0px_0px_#2D2319] cursor-pointer active:translate-y-0.5 transition-all"
+              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-white font-black text-xs uppercase tracking-wider border-2 cursor-pointer active:translate-y-0.5 transition-all ${
+                isCoastal
+                  ? 'bg-[#3A6B88] hover:bg-[#2C4A6F] border-slate-700 shadow-[3px_3px_0px_0px_rgba(51,65,85,1)]'
+                  : 'bg-[#709752] hover:bg-[#588157] border-[#2D2319] shadow-[3px_3px_0px_0px_#2D2319]'
+              }`}
             >
               <Upload className="w-4 h-4" />
               Import English Articles Now
@@ -324,7 +747,11 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
                         <span className="text-xs font-black bg-[#2D2319] text-white w-6 h-6 rounded-md flex items-center justify-center">
                           #{idx + 1}
                         </span>
-                        <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md bg-rose-100 text-rose-900 border border-[#2D2319]">
+                        <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md border ${
+                          isCoastal
+                            ? 'bg-[#DDE7F0] text-[#1E3A5F] border-slate-700'
+                            : 'bg-[#E9EDC9] text-[#283618] border-[#2D2319]'
+                        }`}>
                           {art.category}
                         </span>
                         {isCustom && (
@@ -363,7 +790,9 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
                       </div>
                     </div>
 
-                    <h3 className="text-lg font-black text-[#2D2319] group-hover:text-rose-600 transition-colors leading-snug">
+                    <h3 className={`text-lg font-black text-[#2D2319] transition-colors leading-snug ${
+                      isCoastal ? 'group-hover:text-[#3A6B88]' : 'group-hover:text-[#709752]'
+                    }`}>
                       {art.title}
                     </h3>
 
@@ -391,7 +820,16 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
   if (step === 'vocab-preview') {
     return (
       <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-4">
+        {/* Toast Notification */}
+        {toastMsg && (
+          <div className="fixed top-20 right-6 z-50 bg-[#2D2319] text-amber-200 border-2 border-amber-400 px-4 py-2.5 rounded-xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-xs font-black flex items-center gap-2 animate-bounce">
+            <Sparkles className="w-4 h-4 text-amber-400" />
+            {toastMsg}
+          </div>
+        )}
+
+        <div className="bg-white rounded-2xl p-6 sm:p-8 border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-5">
+          {/* Top Bar Navigation */}
           <div className="flex items-center justify-between flex-wrap gap-2">
             <button
               onClick={() => setStep('select')}
@@ -399,69 +837,222 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
             >
               ← Pilih Artikel Lain
             </button>
-            <span className="text-xs font-black uppercase bg-amber-300 text-slate-950 px-3 py-1 rounded-md border border-slate-900">
-              Langkah 1 dari 3: Pelajari Kosakata
-            </span>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              {onNavigateToDictionary && (
+                <button
+                  type="button"
+                  onClick={onNavigateToDictionary}
+                  className="text-xs font-black uppercase text-[#2D2319] bg-[#FEF3C7] hover:bg-[#FDE68A] px-3.5 py-2 rounded-xl border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] flex items-center gap-1.5 cursor-pointer"
+                >
+                  <BookOpen className="w-3.5 h-3.5 text-amber-700" />
+                  Buka Tab Kamus Oxford
+                </button>
+              )}
+              <span className="text-xs font-black uppercase bg-amber-300 text-slate-950 px-3 py-2 rounded-xl border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+                Langkah 1 dari 3: Pelajari Kosakata
+              </span>
+            </div>
           </div>
 
           <div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 uppercase tracking-tight">
+            <div className={`flex items-center gap-2 text-xs font-black uppercase tracking-wider ${
+              isCoastal ? 'text-[#3A6B88]' : 'text-[#709752]'
+            }`}>
+              <Sparkles className={`w-3.5 h-3.5 ${isCoastal ? 'fill-[#3A6B88]' : 'fill-[#709752]'}`} /> Terhubung dengan Kamus Inggris–Indonesia
+            </div>
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 uppercase tracking-tight mt-1">
               10 Vocabulary Kunci: {selectedArticle.title}
             </h2>
             <p className="text-xs sm:text-sm font-bold text-slate-600 mt-1">
-              Pelajari arti 10 kata di bawah ini sebelum membaca artikel untuk mempermudah pemahaman konteks!
+              Klik <strong>"Detail Kamus"</strong> untuk sinonim/antonim lengkap atau tombol <strong>⭐</strong> untuk menyimpan ke <em>My Vocab</em>!
             </p>
           </div>
 
-          {/* 10 Vocab Cards Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-            {selectedArticle.vocabList.map((v, i) => (
-              <div
-                key={i}
-                className="bg-amber-50 rounded-xl p-4 border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] space-y-2"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-amber-300 text-slate-950 font-mono font-black text-xs flex items-center justify-center border border-slate-900">
-                      {i + 1}
-                    </span>
-                    <strong className="text-sm font-black text-slate-900">{v.word}</strong>
-                  </div>
-                  <button
-                    onClick={() => speakWord(v.word)}
-                    title="Dengarkan pengucapan audio"
-                    className="p-1.5 rounded-lg bg-white border border-slate-900 hover:bg-amber-100 active:scale-95 transition-transform text-slate-900 cursor-pointer"
-                  >
-                    <Volume2 className="w-4 h-4 text-slate-900" />
-                  </button>
-                </div>
+          {/* Quick Search in Dictionary */}
+          <div className="bg-[#FAF6EE] border-2 border-slate-900 rounded-2xl p-3.5 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] space-y-2">
+            <div className="flex items-center gap-2">
+              <Search className="w-4 h-4 text-slate-600" />
+              <input
+                type="text"
+                value={vocabSearchTerm}
+                onChange={e => setVocabSearchTerm(e.target.value)}
+                placeholder="🔍 Cari kata lain di Kamus Inggris-Indonesia Oxford 3000/5000..."
+                className="w-full bg-white border-2 border-slate-900 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-amber-400 shadow-xs"
+              />
+              {vocabSearchTerm && (
+                <button
+                  onClick={() => setVocabSearchTerm('')}
+                  className="p-1 text-slate-500 hover:text-slate-800"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
 
-                <div className="text-xs space-y-1">
-                  <p className="text-slate-600 italic">
-                    {v.partOfSpeech} • <span className="font-mono text-slate-700">{v.phonetic}</span>
-                  </p>
-                  <p className="font-bold text-slate-900">{v.definition}</p>
-                  <p className="text-amber-900 font-semibold bg-amber-200/60 px-2 py-0.5 rounded text-[11px]">
-                    🇮🇩 {v.indonesianMeaning}
-                  </p>
+            {/* Instant Search Results Dropdown */}
+            {searchedDictResults.length > 0 && (
+              <div className="bg-white border-2 border-slate-900 rounded-xl p-2 divide-y divide-slate-100 shadow-sm space-y-1">
+                <div className="text-[10px] font-black uppercase text-slate-500 px-2 py-0.5">
+                  Hasil Pencarian Kamus ({searchedDictResults.length}):
                 </div>
+                {searchedDictResults.map(entry => (
+                  <div
+                    key={entry.id}
+                    className="p-2 flex items-center justify-between hover:bg-amber-50 rounded-lg transition-colors cursor-pointer"
+                    onClick={() => handleOpenWordInDict(entry.word, undefined)}
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <strong className="text-xs font-black text-slate-900">{entry.word}</strong>
+                        <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-900 border border-amber-300 uppercase">
+                          {entry.level}
+                        </span>
+                        <span className="text-[10px] text-slate-500 italic font-mono">{entry.phonetic}</span>
+                      </div>
+                      <p className="text-[11px] font-medium text-slate-600 line-clamp-1">
+                        🇮🇩 {entry.indonesianTranslation}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={e => {
+                          e.stopPropagation();
+                          handleToggleMyVocab(entry.word, undefined);
+                        }}
+                        title="Simpan ke My Vocab"
+                        className="p-1 rounded bg-white hover:bg-amber-100 border border-slate-300"
+                      >
+                        {isWordSavedInMyVocab(entry.word) ? (
+                          <BookmarkCheck className="w-3.5 h-3.5 text-amber-600 fill-amber-500" />
+                        ) : (
+                          <Bookmark className="w-3.5 h-3.5 text-slate-400" />
+                        )}
+                      </button>
+                      <button
+                        onClick={() => handleOpenWordInDict(entry.word, undefined)}
+                        className="px-2 py-1 bg-amber-300 text-slate-950 font-black text-[10px] rounded border border-slate-900 uppercase"
+                      >
+                        Buka
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
           </div>
 
-          <div className="pt-4 flex items-center justify-end">
+          {/* 10 Vocab Cards Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+            {selectedArticle.vocabList.map((v, i) => {
+              const dictMatch = findDictMatch(v.word);
+              const isSaved = isWordSavedInMyVocab(v.word);
+
+              return (
+                <div
+                  key={i}
+                  className="bg-[#FFFDF9] rounded-2xl p-4 border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] hover:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all flex flex-col justify-between space-y-3"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="w-6 h-6 rounded-lg bg-amber-300 text-slate-950 font-mono font-black text-xs flex items-center justify-center border border-slate-900">
+                          {i + 1}
+                        </span>
+                        <strong className="text-sm font-black text-slate-900">{v.word}</strong>
+                        {dictMatch && (
+                          <span className="text-[10px] font-black uppercase px-1.5 py-0.2 rounded bg-amber-100 text-amber-900 border border-[#2D2319]">
+                            {dictMatch.level}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => speakWord(v.word)}
+                          title="Dengarkan pengucapan audio"
+                          className="p-1.5 rounded-lg bg-white border border-slate-900 hover:bg-amber-100 active:scale-95 transition-transform text-slate-900 cursor-pointer"
+                        >
+                          <Volume2 className="w-3.5 h-3.5 text-slate-900" />
+                        </button>
+                        <button
+                          onClick={() => handleToggleMyVocab(v.word, v)}
+                          title={isSaved ? 'Tersimpan di My Vocab' : 'Simpan ke My Vocab'}
+                          className={`p-1.5 rounded-lg border border-slate-900 transition-all cursor-pointer ${
+                            isSaved ? 'bg-amber-400 text-slate-950 shadow-xs' : 'bg-white text-slate-500 hover:text-slate-900 hover:bg-amber-50'
+                          }`}
+                        >
+                          {isSaved ? (
+                            <BookmarkCheck className="w-3.5 h-3.5 fill-slate-950" />
+                          ) : (
+                            <Bookmark className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="text-xs space-y-1.5">
+                      <p className="text-slate-600 italic">
+                        {v.partOfSpeech} • <span className="font-mono text-slate-700">{v.phonetic}</span>
+                      </p>
+                      <p className="font-bold text-slate-900 leading-snug">
+                        {v.definition || (dictMatch && dictMatch.detailedDefinition.english)}
+                      </p>
+                      <div className="text-amber-950 font-bold bg-amber-100/90 px-2.5 py-1 rounded-lg border border-amber-300/80 text-[11px] flex items-center justify-between gap-1">
+                        <span>🇮🇩 {v.indonesianMeaning || v.definitionId || (dictMatch && dictMatch.indonesianTranslation)}</span>
+                      </div>
+                      {dictMatch && dictMatch.synonyms.length > 0 && (
+                        <div className="flex items-center gap-1 flex-wrap pt-0.5 text-[10px] text-slate-600">
+                          <span className="font-bold uppercase text-slate-500">Sinonim:</span>
+                          {dictMatch.synonyms.slice(0, 3).map((syn, sIdx) => (
+                            <span key={sIdx} className="bg-slate-100 border border-slate-300 px-1.5 py-0.2 rounded font-medium">
+                              {syn}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-xs">
+                    <span className="text-[10px] font-bold text-slate-500">
+                      {isSaved ? '⭐ Tersimpan di My Vocab' : 'Kamus Oxford Ready'}
+                    </span>
+                    <button
+                      onClick={() => handleOpenWordInDict(v.word, v)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-[#2D2319] font-black text-[11px] uppercase border border-slate-900 shadow-[1.5px_1.5px_0px_0px_rgba(0,0,0,1)] active:translate-y-0.5 transition-all cursor-pointer"
+                    >
+                      <BookOpen className="w-3 h-3 text-amber-800" />
+                      Detail Kamus
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="pt-4 flex items-center justify-between flex-wrap gap-3">
+            <div className="text-xs font-bold text-slate-500">
+              💡 Tip: Kosakata ini akan diuji pada 10 soal awal kuis pemahaman setelah membaca.
+            </div>
             <button
               onClick={() => {
                 setStep('reading');
                 handleStartReading();
               }}
-              className="w-full sm:w-auto bg-rose-500 hover:bg-rose-600 text-white font-black py-3.5 px-8 rounded-2xl border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-sm uppercase transition-all flex items-center justify-center gap-2 cursor-pointer active:translate-y-0.5"
+              className={`w-full sm:w-auto text-white font-black py-3 px-8 rounded-2xl border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-sm uppercase transition-all flex items-center justify-center gap-2 cursor-pointer active:translate-y-0.5 ${
+                isCoastal ? 'bg-[#3A6B88] hover:bg-[#2C4A6F]' : 'bg-[#709752] hover:bg-[#588157]'
+              }`}
             >
               Mulai Membaca Teks Lengkap
               <ArrowRight className="w-4 h-4 stroke-[3]" />
             </button>
           </div>
         </div>
+
+        {/* DICTIONARY MODAL POPUP */}
+        {renderDictionaryModal()}
       </div>
     );
   }
@@ -470,8 +1061,16 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
   if (step === 'reading') {
     return (
       <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
+        {/* Toast Notification */}
+        {toastMsg && (
+          <div className="fixed top-20 right-6 z-50 bg-[#2D2319] text-amber-200 border-2 border-amber-400 px-4 py-2.5 rounded-xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-xs font-black flex items-center gap-2 animate-bounce">
+            <Sparkles className="w-4 h-4 text-amber-400" />
+            {toastMsg}
+          </div>
+        )}
+
         <div className="sticky top-20 z-30 bg-white p-4 rounded-2xl border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
             <button
               onClick={() => {
                 setIsReadingActive(false);
@@ -482,63 +1081,355 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
               ← Ganti Artikel
             </button>
 
-            <div className="flex items-center gap-2 bg-rose-100 border-2 border-slate-900 px-3.5 py-1.5 rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-              <Clock className={`w-4 h-4 text-rose-900 stroke-[2.5] ${isReadingActive ? 'animate-spin' : ''}`} />
+            <div className={`flex items-center gap-2 border-2 border-slate-900 px-3.5 py-1.5 rounded-xl shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] ${
+              isCoastal ? 'bg-[#DDE7F0] text-[#1E3A5F]' : 'bg-[#E9EDC9] text-[#283618]'
+            }`}>
+              <Clock className={`w-4 h-4 stroke-[2.5] ${
+                isCoastal ? 'text-[#1E3A5F]' : 'text-[#283618]'
+              } ${isReadingActive ? 'animate-spin' : ''}`} />
               <span className="font-mono font-black text-base text-slate-900">
                 {formatTime(readingSeconds)}
               </span>
-              <span className="text-[10px] uppercase font-black text-rose-900">
+              <span className={`text-[10px] uppercase font-black ${
+                isCoastal ? 'text-[#1E3A5F]' : 'text-[#283618]'
+              }`}>
                 {isReadingActive ? 'Reading' : 'Paused'}
               </span>
             </div>
+
+            {/* Quick Dictionary Trigger */}
+            <button
+              onClick={() => setIsQuickLookupOpen(!isQuickLookupOpen)}
+              className={`text-xs font-black uppercase px-3 py-1.5 rounded-xl border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] flex items-center gap-1.5 cursor-pointer transition-colors ${
+                isQuickLookupOpen ? 'bg-amber-400 text-slate-950' : 'bg-amber-100 hover:bg-amber-200 text-amber-900'
+              }`}
+            >
+              <Search className="w-3.5 h-3.5" />
+              {isQuickLookupOpen ? 'Tutup Kamus Cepat' : '🔎 Kamus Cepat'}
+            </button>
           </div>
 
           <button
             onClick={handleFinishReading}
-            className="bg-rose-500 hover:bg-rose-600 text-white font-black px-6 py-2.5 rounded-xl border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] text-xs uppercase transition-all flex items-center gap-2 cursor-pointer active:translate-y-0.5"
+            className={`text-white font-black px-6 py-2.5 rounded-xl border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] text-xs uppercase transition-all flex items-center gap-2 cursor-pointer active:translate-y-0.5 ${
+              isCoastal ? 'bg-[#3A6B88] hover:bg-[#2C4A6F]' : 'bg-[#709752] hover:bg-[#588157]'
+            }`}
           >
             Selesai Baca & Lanjut Kuis (15 Soal)
             <ArrowRight className="w-4 h-4 stroke-[3]" />
           </button>
         </div>
 
-        {/* Reading Body */}
-        <div className="bg-white rounded-2xl p-6 sm:p-10 border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-6">
-          <div className="border-b-2 border-slate-900 pb-4 space-y-2">
+        {/* Quick Dictionary Floating Bar */}
+        {isQuickLookupOpen && (
+          <div className="bg-[#FEF3C7] border-2 border-slate-900 rounded-2xl p-4 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-xs font-black text-[#2D2319] uppercase">
+                <BookOpen className="w-4 h-4 text-amber-800" />
+                Cari Kosakata Saat Membaca (Oxford 3000/5000)
+              </div>
+              <button
+                onClick={() => setIsQuickLookupOpen(false)}
+                className="text-slate-600 hover:text-slate-900 text-xs font-bold"
+              >
+                ✕ Tutup
+              </button>
+            </div>
+
             <div className="flex items-center gap-2">
-              <span className="text-xs font-black uppercase bg-rose-100 text-rose-900 px-3 py-1 rounded-md border border-slate-900">
-                {selectedArticle.category}
+              <input
+                type="text"
+                value={quickLookupQuery}
+                onChange={e => setQuickLookupQuery(e.target.value)}
+                placeholder="Ketik kata bahasa Inggris yang ingin kamu cari artinya..."
+                className="w-full bg-white border-2 border-slate-900 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-amber-500 shadow-xs"
+              />
+            </div>
+
+            {quickLookupResults.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                {quickLookupResults.map(entry => (
+                  <div
+                    key={entry.id}
+                    onClick={() => handleOpenWordInDict(entry.word, undefined)}
+                    className="bg-white border-2 border-slate-900 rounded-xl p-2.5 hover:bg-amber-50 transition-colors cursor-pointer flex items-center justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <strong className="text-xs font-black text-slate-900">{entry.word}</strong>
+                        <span className="text-[10px] font-black px-1.5 py-0.2 rounded bg-amber-200 text-amber-900 uppercase">
+                          {entry.level}
+                        </span>
+                        <span className="text-[10px] italic text-slate-500 font-mono">{entry.phonetic}</span>
+                      </div>
+                      <p className="text-[11px] font-bold text-amber-900 mt-0.5">
+                        🇮🇩 {entry.indonesianTranslation}
+                      </p>
+                    </div>
+
+                    <button
+                      onClick={e => {
+                        e.stopPropagation();
+                        handleOpenWordInDict(entry.word, undefined);
+                      }}
+                      className="px-2 py-1 bg-amber-300 text-slate-950 font-black text-[10px] rounded border border-slate-900 uppercase"
+                    >
+                      Buka
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Reading Body */}
+        <div className="bg-white rounded-2xl p-6 sm:p-10 border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-6 relative">
+          {/* Article Header & Subtitle Translation */}
+          <div className="border-b-2 border-slate-900 pb-4 space-y-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className={`text-xs font-black uppercase px-3 py-1 rounded-md border border-slate-900 ${
+                isCoastal ? 'bg-[#DDE7F0] text-[#1E3A5F]' : 'bg-[#E9EDC9] text-[#283618]'
+              }`}>
+                {selectedArticle.category || 'Reading'}
               </span>
               <span className="text-xs font-bold text-slate-500">
-                {selectedArticle.wordCount} Kata • Sumber: {selectedArticle.source}
+                {selectedArticle.level || 'A2'} • {selectedArticle.wordCount} Kata • Sumber: {selectedArticle.source}
               </span>
             </div>
+            
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 leading-tight uppercase">
               {selectedArticle.title}
             </h1>
+
+            {titleTranslation && (
+              <p className="text-base sm:text-lg font-bold text-slate-600">
+                {titleTranslation}
+              </p>
+            )}
           </div>
 
-          <div className="space-y-4 text-slate-900 text-lg leading-relaxed font-serif">
-            {selectedArticle.content.map((par, i) => (
-              <p key={i} className="text-justify leading-loose indent-8">
-                {par}
-              </p>
+          {/* Interactive Translation Hint & Toggles */}
+          <div className="bg-slate-50 border-2 border-slate-300 rounded-xl p-3 flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+              <span className="text-base">👆</span>
+              <span>Ketuk vocab atau frasa berwarna untuk melihat terjemahan artinya</span>
+            </div>
+            
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setIsColorCodingEnabled(!isColorCodingEnabled)}
+                className={`text-xs font-black px-3 py-1.5 rounded-lg border border-slate-900 transition-all cursor-pointer ${
+                  isColorCodingEnabled ? 'bg-amber-300 text-slate-950 shadow-xs' : 'bg-white text-slate-600'
+                }`}
+              >
+                🎨 {isColorCodingEnabled ? 'Warna Vocab Aktif' : 'Warna Vocab Nonaktif'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowParagraphTranslations(!showParagraphTranslations)}
+                className={`text-xs font-black px-3 py-1.5 rounded-lg border border-slate-900 transition-all cursor-pointer ${
+                  showParagraphTranslations ? 'bg-emerald-300 text-slate-950 shadow-xs' : 'bg-white text-slate-600'
+                }`}
+              >
+                🇮🇩 {showParagraphTranslations ? 'Sembunyikan Terjemahan' : 'Terjemahan Paragraf'}
+              </button>
+            </div>
+          </div>
+
+          {/* Paragraphs with Interactive In-Text Translations */}
+          <div className="space-y-6 text-slate-900 text-lg leading-relaxed font-serif">
+            {paragraphSegments.map((segments, pIndex) => (
+              <div key={pIndex} className="space-y-2.5">
+                <p className="text-justify leading-loose indent-8">
+                  {segments.map((seg) => {
+                    if (!seg.isClickable) {
+                      return <span key={seg.id}>{seg.text}</span>;
+                    }
+
+                    let styleClass = "transition-all cursor-pointer rounded px-0.5 ";
+                    if (isColorCodingEnabled) {
+                      if (seg.styleType === 'amber-compound') {
+                        styleClass += "text-[#92400E] font-bold underline decoration-dashed decoration-[#B45309] decoration-1.5 hover:bg-amber-100 ";
+                      } else if (seg.styleType === 'vocab-highlight') {
+                        styleClass += "text-[#15803D] font-black underline decoration-[#16A34A] decoration-2 hover:bg-emerald-100 ";
+                      } else if (seg.styleType === 'blue-clause') {
+                        styleClass += "text-[#1D4ED8] font-semibold underline decoration-blue-300 decoration-1 hover:decoration-blue-600 hover:bg-blue-50 ";
+                      } else if (seg.styleType === 'red-action') {
+                        styleClass += "text-[#B91C1C] font-semibold underline decoration-rose-300 decoration-1 hover:decoration-rose-600 hover:bg-rose-50 ";
+                      } else {
+                        styleClass += "hover:bg-amber-50 hover:text-amber-900 ";
+                      }
+                    } else {
+                      styleClass += "hover:bg-slate-200 hover:text-slate-950 ";
+                    }
+
+                    if (activeTooltipSegment?.id === seg.id) {
+                      styleClass += "ring-2 ring-amber-400 bg-amber-100/90 ";
+                    }
+
+                    return (
+                      <span
+                        key={seg.id}
+                        onClick={(e) => handleSegmentClick(seg, e)}
+                        className={styleClass}
+                        title={`Ketuk untuk arti: "${seg.translation}"`}
+                      >
+                        {seg.text}
+                      </span>
+                    );
+                  })}
+                </p>
+
+                {/* Optional Full Paragraph Translation Display */}
+                {showParagraphTranslations && paragraphTranslations[pIndex] && (
+                  <div className="p-3.5 bg-emerald-50/90 border-2 border-emerald-300 rounded-xl text-slate-800 text-sm font-sans font-medium leading-relaxed shadow-xs flex items-start gap-2.5 animate-in fade-in">
+                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-emerald-200 text-emerald-900 shrink-0 mt-0.5">
+                      🇮🇩 Terjemahan
+                    </span>
+                    <p className="text-justify font-sans">{paragraphTranslations[pIndex]}</p>
+                  </div>
+                )}
+              </div>
             ))}
           </div>
 
+          {/* Bottom Action Footer */}
           <div className="pt-6 border-t-2 border-slate-900 flex items-center justify-between flex-wrap gap-4">
             <span className="text-xs font-bold text-slate-500 uppercase">
               Pastikan kamu memahami pesan utama sebelum menekan tombol kuis
             </span>
             <button
               onClick={handleFinishReading}
-              className="w-full sm:w-auto bg-rose-500 hover:bg-rose-600 text-white font-black px-8 py-3 rounded-2xl border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-sm uppercase transition-all flex items-center justify-center gap-2 cursor-pointer active:translate-y-0.5"
+              className={`w-full sm:w-auto text-white font-black px-8 py-3 rounded-2xl border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-sm uppercase transition-all flex items-center justify-center gap-2 cursor-pointer active:translate-y-0.5 ${
+                isCoastal ? 'bg-[#3A6B88] hover:bg-[#2C4A6F]' : 'bg-[#709752] hover:bg-[#588157]'
+              }`}
             >
-              Selesai Membaca & Mulai Kuis (15 Soal)
+              Lanjut ke Pertanyaan (15 Soal)
               <ArrowRight className="w-4 h-4 stroke-[3]" />
             </button>
           </div>
         </div>
+
+        {/* FLOATING DARK TRANSLATION TOOLTIP (MATCHING USER SCREENSHOT) */}
+        {activeTooltipSegment && tooltipPosition && (
+          <>
+            {/* Backdrop click interceptor to dismiss on click elsewhere */}
+            <div
+              className="fixed inset-0 z-40 bg-transparent"
+              onClick={() => {
+                setActiveTooltipSegment(null);
+                setTooltipPosition(null);
+              }}
+            />
+
+            <div
+              className="fixed z-50 bg-[#1E293B] text-white p-3.5 rounded-2xl shadow-2xl border border-slate-700 min-w-[250px] max-w-xs animate-in fade-in zoom-in-95 duration-150 select-none"
+              style={{
+                left: `${tooltipPosition.x}px`,
+                top: `${tooltipPosition.y}px`,
+                transform: 'translate(-50%, -100%)'
+              }}
+            >
+              {/* Top Row: Word & Part of Speech Badge & Audio */}
+              <div className="flex items-center justify-between gap-2 border-b border-slate-700/80 pb-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-xs font-bold text-slate-300 truncate max-w-[130px]" title={activeTooltipSegment.cleanWord}>
+                    {activeTooltipSegment.cleanWord}
+                  </span>
+                  <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700 shrink-0">
+                    {activeTooltipSegment.partOfSpeechBadge}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => speakWord(activeTooltipSegment.cleanWord)}
+                    className="p-1 rounded-md text-slate-400 hover:text-amber-300 hover:bg-slate-800 transition-colors cursor-pointer"
+                    title="Dengarkan pengucapan audio"
+                  >
+                    <Volume2 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTooltipSegment(null);
+                      setTooltipPosition(null);
+                    }}
+                    className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Indonesian Translation & Definition */}
+              <div className="mt-2">
+                <div className="text-sm sm:text-base font-bold text-white leading-snug">
+                  {activeTooltipSegment.translation}
+                </div>
+                {activeTooltipSegment.phonetic && (
+                  <div className="text-[11px] text-amber-300 font-mono italic mt-0.5">
+                    {activeTooltipSegment.phonetic}
+                  </div>
+                )}
+                {activeTooltipSegment.definitionEn && (
+                  <div className="text-[11px] text-slate-300 italic mt-1 line-clamp-2">
+                    "{activeTooltipSegment.definitionEn}"
+                  </div>
+                )}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="mt-3 pt-2 border-t border-slate-700/80 flex items-center justify-between text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleToggleMyVocab(activeTooltipSegment.cleanWord);
+                  }}
+                  className={`flex items-center gap-1 font-bold transition-colors cursor-pointer ${
+                    isWordSavedInMyVocab(activeTooltipSegment.cleanWord)
+                      ? 'text-amber-400'
+                      : 'text-slate-300 hover:text-amber-300'
+                  }`}
+                >
+                  {isWordSavedInMyVocab(activeTooltipSegment.cleanWord) ? (
+                    <>
+                      <BookmarkCheck className="w-3 h-3 text-amber-400 fill-amber-400" />
+                      Tersimpan
+                    </>
+                  ) : (
+                    <>
+                      <Bookmark className="w-3 h-3" />
+                      + My Vocab
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleOpenWordInDict(activeTooltipSegment.cleanWord);
+                    setActiveTooltipSegment(null);
+                    setTooltipPosition(null);
+                  }}
+                  className="flex items-center gap-1 font-bold text-slate-300 hover:text-white transition-colors cursor-pointer"
+                >
+                  <BookOpen className="w-3 h-3" />
+                  Kamus Oxford
+                </button>
+              </div>
+
+              {/* Downward Triangle Arrow */}
+              <div className="absolute left-1/2 -bottom-2 -translate-x-1/2 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-[#1E293B]"></div>
+            </div>
+          </>
+        )}
+
+        {/* DICTIONARY MODAL POPUP */}
+        {renderDictionaryModal()}
       </div>
     );
   }
@@ -567,7 +1458,9 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
         {/* SECTION 1: 10 VOCABULARY QUESTIONS */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 px-1">
-            <span className="w-7 h-7 rounded-lg bg-rose-500 text-white font-black text-xs flex items-center justify-center border border-slate-900">
+            <span className={`w-7 h-7 rounded-lg text-white font-black text-xs flex items-center justify-center border border-slate-900 ${
+              isCoastal ? 'bg-[#3A6B88]' : 'bg-[#709752]'
+            }`}>
               A
             </span>
             <h3 className="text-base sm:text-lg font-black text-slate-900 uppercase tracking-tight">
@@ -578,7 +1471,9 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
           {selectedArticle.vocabQuiz.map((q, idx) => (
             <div key={q.id} className="bg-white rounded-2xl p-5 border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] space-y-3">
               <div className="flex items-start gap-3">
-                <span className="font-mono font-black text-slate-900 text-sm bg-rose-100 border border-slate-900 w-7 h-7 rounded-lg flex items-center justify-center shrink-0">
+                <span className={`font-mono font-black text-slate-900 text-sm border border-slate-900 w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                  isCoastal ? 'bg-[#DDE7F0]' : 'bg-[#E9EDC9]'
+                }`}>
                   {idx + 1}
                 </span>
                 <p className="text-sm sm:text-base font-black text-slate-900">
@@ -603,7 +1498,9 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
                   onClick={() => setVocabAnswers(prev => ({ ...prev, [q.id]: false }))}
                   className={`px-5 py-2 rounded-xl border-2 border-slate-900 text-xs font-black uppercase transition-all ${
                     vocabAnswers[q.id] === false
-                      ? 'bg-rose-400 text-slate-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]'
+                      ? isCoastal
+                        ? 'bg-[#1E3A5F] text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]'
+                        : 'bg-[#8B3A2B] text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]'
                       : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                   }`}
                 >
@@ -662,7 +1559,9 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
         <div className="pt-4">
           <button
             onClick={handleSubmitQuiz}
-            className="w-full bg-rose-500 hover:bg-rose-600 text-white font-black py-3.5 px-6 rounded-2xl border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-base uppercase transition-all flex items-center justify-center gap-2 cursor-pointer active:translate-y-0.5"
+            className={`w-full text-white font-black py-3.5 px-6 rounded-2xl border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-base uppercase transition-all flex items-center justify-center gap-2 cursor-pointer active:translate-y-0.5 ${
+              isCoastal ? 'bg-[#3A6B88] hover:bg-[#2C4A6F]' : 'bg-[#709752] hover:bg-[#588157]'
+            }`}
           >
             Kirim Jawaban & Evaluasi Hasil
             <Sparkles className="w-5 h-5 fill-white" />
@@ -677,14 +1576,16 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
-      <div className="bg-rose-500 text-white rounded-2xl p-6 sm:p-8 border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-center space-y-4">
+      <div className={`text-white rounded-2xl p-6 sm:p-8 border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-center space-y-4 ${
+        isCoastal ? 'bg-[#3A6B88]' : 'bg-[#709752]'
+      }`}>
         <div className="w-16 h-16 rounded-2xl bg-white border-2 border-slate-900 mx-auto flex items-center justify-center shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
           <Globe className="w-9 h-9 text-slate-900 stroke-[2.5]" />
         </div>
 
         <div>
           <div className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider bg-white text-slate-950 px-3 py-1 rounded-md border border-slate-900 shadow-sm">
-            <Sparkles className="w-3.5 h-3.5 text-rose-600" />
+            <Sparkles className={`w-3.5 h-3.5 ${isCoastal ? 'text-[#3A6B88]' : 'text-[#709752]'}`} />
             Progres Habit Harian: {dailyEnglishProgress.completedCount} / 5 English Articles Selesai
           </div>
           <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight mt-2">
@@ -701,12 +1602,16 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
         {nextDailyArticle && dailyEnglishProgress.completedCount < 5 && (
           <div className="bg-white/95 backdrop-blur-sm p-4 rounded-xl border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] text-slate-900 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="text-left">
-              <div className="text-[10px] font-black uppercase text-rose-700">Next Article ({Math.min(5, dailyEnglishProgress.completedCount + 1)}/5):</div>
+              <div className={`text-[10px] font-black uppercase ${
+                isCoastal ? 'text-[#3A6B88]' : 'text-[#283618]'
+              }`}>Next Article ({Math.min(5, dailyEnglishProgress.completedCount + 1)}/5):</div>
               <div className="text-sm font-black line-clamp-1">{nextDailyArticle.title}</div>
             </div>
             <button
               onClick={() => startNextArticle(nextDailyArticle)}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs sm:text-sm font-black uppercase border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] flex items-center justify-center gap-1.5 shrink-0 active:translate-y-0.5"
+              className={`w-full sm:w-auto px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-black uppercase border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] flex items-center justify-center gap-1.5 shrink-0 active:translate-y-0.5 ${
+                isCoastal ? 'bg-[#3A6B88] hover:bg-[#2C4A6F]' : 'bg-[#709752] hover:bg-[#588157]'
+              }`}
             >
               Continue to Article {Math.min(5, dailyEnglishProgress.completedCount + 1)}/5 <ArrowRight className="w-4 h-4" />
             </button>
@@ -722,7 +1627,9 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
 
           <div className="bg-white rounded-xl p-3 text-slate-900 border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
             <span className="text-[10px] font-black uppercase text-slate-500 block">KEM Score</span>
-            <span className="text-2xl font-black font-mono text-rose-600">{stats.kem}</span>
+            <span className={`text-2xl font-black font-mono ${
+              isCoastal ? 'text-[#3A6B88]' : 'text-[#709752]'
+            }`}>{stats.kem}</span>
             <span className="text-[10px] font-bold text-slate-600 block">Eff. Speed</span>
           </div>
 
@@ -772,7 +1679,9 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
                       <CheckCircle2 className="w-3.5 h-3.5" /> Correct
                     </span>
                   ) : (
-                    <span className="text-xs font-black text-rose-950 bg-rose-300 border border-slate-900 px-2.5 py-0.5 rounded-md flex items-center gap-1 shrink-0">
+                    <span className={`text-xs font-black border border-slate-900 px-2.5 py-0.5 rounded-md flex items-center gap-1 shrink-0 ${
+                      isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F]' : 'bg-[#FDE8E4] text-[#8B3A2B]'
+                    }`}>
                       <XCircle className="w-3.5 h-3.5" /> Incorrect
                     </span>
                   )}
@@ -815,7 +1724,9 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
                       <CheckCircle2 className="w-3.5 h-3.5" /> Correct
                     </span>
                   ) : (
-                    <span className="text-xs font-black text-rose-950 bg-rose-300 border border-slate-900 px-2.5 py-0.5 rounded-md flex items-center gap-1 shrink-0">
+                    <span className={`text-xs font-black border border-slate-900 px-2.5 py-0.5 rounded-md flex items-center gap-1 shrink-0 ${
+                      isCoastal ? 'bg-[#D6E2EC] text-[#1E3A5F]' : 'bg-[#FDE8E4] text-[#8B3A2B]'
+                    }`}>
                       <XCircle className="w-3.5 h-3.5" /> Incorrect
                     </span>
                   )}
@@ -847,7 +1758,9 @@ export const EnglishArticleReader: React.FC<Props> = ({ onBack }) => {
           {nextDailyArticle && dailyEnglishProgress.completedCount < 5 && (
             <button
               onClick={() => startNextArticle(nextDailyArticle)}
-              className="px-5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs sm:text-sm font-black uppercase border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] flex items-center gap-1.5 cursor-pointer active:translate-y-0.5"
+              className={`px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-black uppercase border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] flex items-center gap-1.5 cursor-pointer active:translate-y-0.5 ${
+                isCoastal ? 'bg-[#3A6B88] hover:bg-[#2C4A6F]' : 'bg-[#709752] hover:bg-[#588157]'
+              }`}
             >
               Next Article #{Math.min(5, dailyEnglishProgress.completedCount + 1)} <ArrowRight className="w-4 h-4" />
             </button>

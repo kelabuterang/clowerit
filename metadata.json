@@ -1,6 +1,8 @@
 {
-  "name": "Cloverait - Habit Membaca, Vocabulary & SpeedMind Engine",
-  "description": "Platform habit harian Cloverait: Getah Sanubari (WPM & KEM), Ranting Kata (English Vocab), Lingkar Tahun (Mental Math), Quiz Kata Baku, dan Latihan Kalimat Bahasa Inggris.",
+  "name": " Cloverait ",
+  "description": "our habits",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
